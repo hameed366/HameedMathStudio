@@ -212,7 +212,7 @@ async function projectsPanel(B){const list=(await idb.all('projects')).sort((a,b
   B.innerHTML=`<div class="acts"><button class="btn sm" id="pNew">${ic('plus',16)}${t('projNew')}</button><button class="btn sm" id="pOpen">${ic('open',16)}${t('openProject')}</button></div>`+
     (list.length?list.map(p=>`<div class="proj${p.id===projectId?' on':''}" data-p="${p.id}"><b data-open="${p.id}" title="${esc(p.name)}">${esc(p.name)}</b><small>${new Date(p.updated).toLocaleDateString(lang==='ar'?'ar-KW':'en-GB')}</small><button data-ren="${p.id}" title="${t('projRename')}">${ic('pencil',15)}</button><button data-dup="${p.id}" title="${t('projDup')}">${ic('copy',15)}</button><button data-del="${p.id}" title="${t('projDel')}">${ic('trash',15)}</button></div>`).join(''):`<p class="empty">${t('noProjects')}</p>`);
   $('#pNew').onclick=()=>newProject();$('#pOpen').onclick=()=>$('#fileProj').click();
-  B.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openProject(b.dataset.open));
+  B.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{openProject(b.dataset.open);if(narrow())closeSides();});
   B.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>renameDialog(b.dataset.ren));
   B.querySelectorAll('[data-dup]').forEach(b=>b.onclick=async()=>{const p=await idb.get('projects',b.dataset.dup);if(!p)return;await idb.put('projects',{...p,id:uid(),name:p.name+' ('+t('projDup')+')',updated:Date.now()});renderSide();});
   B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmDialog(t('projDelQ'),async()=>{await idb.del('projects',b.dataset.del);if(projectId===b.dataset.del){projectId=null;store.set('hms-proj',null);}renderSide();}));}
@@ -362,6 +362,10 @@ function setZoom(z){ui.zoom=Math.max(.5,Math.min(2.5,Math.round(z*10)/10));saveU
 /* ---------- panels, theme, full screen ---------- */
 const narrow=()=>innerWidth<=1100;
 function togglePanel(s){const app=$('#app');if(narrow()){app.classList.toggle('show'+s);app.classList.remove(s==='L'?'showR':'showL');}else{ui['show'+s]=!ui['show'+s];saveUi();applyPanels();}}
+// phone and tablet: tapping outside the panel, the ✕ button or Escape closes it
+function closeSides(){$('#app').classList.remove('showL','showR');}
+$('#sideBk').addEventListener('click',closeSides);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow()&&$('#app').matches('.showL,.showR'))closeSides();});
 function applyPanels(){const app=$('#app');app.classList.toggle('noL',!ui.showL);app.classList.toggle('noR',!ui.showR);setTimeout(()=>ed.draw(),30);}
 function applyTheme(){document.documentElement.dataset.theme=ui.theme;document.documentElement.style.setProperty('--gold',ui.accent);$('#themeBtn').innerHTML=ic(ui.theme==='dark'?'sun':'moon');
   setFonts(null,`"${ui.arFont}","Amiri","Times New Roman",serif`);renderRibbon();}

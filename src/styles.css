@@ -164,7 +164,7 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 .pad{position:relative;width:100%;aspect-ratio:2/1;border:1px solid #d9dfeb;border-radius:12px;background:#fff;touch-action:none;overflow:hidden}.pad canvas{position:absolute;inset:0;width:100%;height:100%}
 .sw{display:inline-flex;gap:6px}.sw button{width:28px;height:28px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}.sw button.on{box-shadow:0 0 0 2px var(--gold)}
 /* narrow screens */
-@media (max-width:1100px){.workspace{grid-template-columns:0 minmax(0,1fr) 0}.side{position:fixed;top:0;bottom:0;z-index:45;width:min(330px,88vw);box-shadow:0 0 60px rgba(0,0,0,.3);display:none}
+@media (max-width:1100px){.workspace{grid-template-columns:0 minmax(0,1fr) 0}.side{position:fixed;top:0;bottom:0;z-index:45;width:min(330px,calc(100vw - 72px));box-shadow:0 0 60px rgba(0,0,0,.3);display:none}
   #sideL{inset-inline-start:0}#sideR{inset-inline-end:0}.shell.showL #sideL,.shell.showR #sideR{display:flex}}
 @media (max-width:760px){.menubar,.qat{display:none}.mobile-only{display:grid!important}.brand small{display:none}.rpanel{min-height:84px}.sheet{height:clamp(190px,30vh,280px)}.status .hide-sm{display:none}}
 /* document editor */
@@ -251,3 +251,9 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 .trow{display:grid;grid-template-columns:minmax(0,1fr) 80px 30px;gap:4px;margin:4px 0}.trow input{border:1px solid var(--line);background:var(--soft);border-radius:7px;padding:4px 6px;font-size:15px;color:var(--ink);min-width:0}
 .statlab textarea{width:100%;font-size:16px}
 @media (max-width:900px){.solkinds{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.solkinds .gtool span{display:inline}}
+/* side panels on phones: dimmed backdrop with a close button */
+.sidebk{display:none}
+@media (max-width:1100px){.sidebk{position:fixed;inset:0;z-index:44;background:rgba(10,20,40,.38)}
+  .shell.showL .sidebk,.shell.showR .sidebk{display:block}
+  .sideclose{position:absolute;top:max(14px,env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#0f2347;font-size:22px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+  .shell.showL .sideclose{inset-inline-end:12px}.shell.showR .sideclose{inset-inline-start:12px}}
