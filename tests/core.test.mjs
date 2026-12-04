@@ -25,3 +25,7 @@ test('OMML is well-formed and uses Word structures',()=>{const o=toOMML('\\frac{
   const doc=new DOMParser().parseFromString(`<r xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${o}</r>`,'application/xml');
   assert.equal(doc.getElementsByTagName('parsererror').length,0);for(const tag of ['m:f','m:sSup','m:rad','m:nary','m:m','m:d'])assert.ok(o.includes('<'+tag+'>')||o.includes('<'+tag+' '),tag);});
 test('Arabic OMML in visual order puts the exponent before the base',()=>{const o=toOMML('٣^{٢}',{rtl:true});assert.ok(o.includes('<m:sPre>'));assert.ok(!o.includes('<m:sSup>'));});
+test('OMML round trip back to the formula',async()=>{const {ommlToLatex}=await import('../src/core/omml-import.js');
+  const o=toOMML('\\frac{1}{2}+\\sqrt[3]{x}+x^{2}+\\sum_{n=1}^{5}n',{rtl:false,para:false});
+  const doc=new DOMParser().parseFromString(`<r xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${o}</r>`,'application/xml');
+  const r=ommlToLatex(doc.documentElement.firstChild);assert.match(r.tex,/\\frac\{1\}\{2\}/);assert.match(r.tex,/\\sqrt\[3\]\{x\}/);assert.match(r.tex,/x\^\{2\}/);assert.match(r.tex,/\\sum_\{n=1\}\^\{5\}/);});

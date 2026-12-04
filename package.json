@@ -23,6 +23,7 @@
   },
   "type": "module",
   "dependencies": {
+    "html2canvas": "^1.4.1",
     "jspdf": "^2.5.1",
     "jszip": "^3.10.1",
     "lucide": "^0.460.0",

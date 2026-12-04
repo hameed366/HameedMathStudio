@@ -5,7 +5,7 @@
 **العربية** · [English](#english)
 
 استوديو رياضيات عربي وإنجليزي يعمل في المتصفح ويُثبَّت كتطبيق (PWA)، أُعدّ لصالح الأستاذ **حميد خلف العجة**.
-هذا الإصدار هو **المرحلة الأولى**: الهوية والواجهة ومحرر المعادلات ثنائي اللغة، مع ورقة العمل والتصدير من الإصدار السابق.
+هذا الإصدار يضم **المرحلتين الأولى والثانية**: الهوية والواجهة ومحرر المعادلات ثنائي اللغة، و**محرر المستندات الرياضية**، مع ورقة العمل من الإصدار السابق.
 
 ## ما يعمل الآن
 - **محرر معادلات بصري (WYSIWYG):** تكتب على المعادلة مباشرة بمؤشر يومض وخانات فارغة منقّطة، دون معرفة LaTeX.
@@ -18,6 +18,7 @@
 - **قوائم علوية، شريط وصول سريع قابل للتخصيص، لوحة جانبية (معادلاتي، الأخيرة، المشروعات)، لوحة خصائص، شريط حالة، تكبير وتصغير، وضع التركيز وملء الشاشة، إخفاء اللوحات، الوضع الداكن، تخصيص لون الواجهة، اختيار خط المعادلات العربي واستيراد خط من الجهاز.**
 - **الاستيراد:** LaTeX، MathML، صور PNG وSVG المصدّرة من التطبيق (تحمل المعادلة داخلها)، ملفات المشروع JSON، وWord/PDF إلى ورقة العمل.
 - **التصدير:** PNG شفاف (١٥٠/٣٠٠/٦٠٠ نقطة في البوصة)، JPG، SVG متجه، LaTeX، MathML، HTML، JSON، و**Word بمعادلات OMML قابلة للتحرير**، ونسخ MathML يلصقه Word معادلة.
+- **محرر المستندات (المرحلة ٢):** صفحات بأحجام واتجاهات وهوامش، رأس وتذييل وترقيم تلقائي، أنماط نصوص، معادلات داخل السطر أو مستقلة تبقى قابلة للتحرير، جداول تنقسم بين الصفحات، صور ورسومات، مربعات نص، أعمدة، فواصل صفحات، علامة مائية، بحث واستبدال، معاينة طباعة، وتصدير PDF وWord (معادلات OMML قابلة للتحرير) وHTML، وفتح ملفات Word مع تحويل معادلاتها.
 - **ورقة العمل والاختبارات** (من الإصدار السابق): نماذج أ–د بترتيب مختلف، نسخة الطالب ونسخة المعلم، رسم حر، صور، استيراد Word وPDF، قوالب، PDF وWord.
 - **المشروعات:** حفظ تلقائي في المتصفح (IndexedDB)، فتح وإعادة تسمية ونسخ وحذف، وتصدير المشروع ملفاً.
 - **العمل دون إنترنت** بعد أول زيارة على GitHub Pages (Service Worker).
@@ -40,7 +41,7 @@ python3 tests/e2e_playwright.py   # اختبار شامل للواجهة (يحت
 
 ---
 ## English
-An Arabic and English math studio that runs in the browser and installs as a PWA, built for **Mr. Hameed Khalaf Al-Ajja**. This is **phase 1**: identity, interface and the bilingual equation editor, plus the worksheet and exports from the previous version.
+An Arabic and English math studio that runs in the browser and installs as a PWA, built for **Mr. Hameed Khalaf Al-Ajja**. This release covers **phases 1 and 2**: identity, interface, the bilingual equation editor and the **math document editor** (pages, headers/footers with page numbers, styles, inline and display equations that stay editable, tables, pictures, drawings, text boxes, columns, page breaks, watermark, find/replace, print preview, PDF/Word/HTML export and Word import that turns Word equations back into editable ones), plus the worksheet.
 
 **Highlights:** a true WYSIWYG equation editor (type on the rendered equation; `/` `^` `_` `(` shortcuts, arrows, Tab, Shift-select and wrap); real right-to-left Arabic math layout from the structure, not text reversal (exponent top-left, mirrored radical and brackets, mixed-number whole part on the left, raised degree, RTL matrix columns, Arabic comma, Hindi/Eastern/Western digits with conversion); per-equation direction; office-style shell with ribbon galleries that show the symbols themselves, quick-access toolbar, library/projects side panel, properties panel, status bar, zoom, focus and full-screen modes, dark mode, accent colour and custom fonts; a touch math keyboard with search, recents, favourites, live suggestions and editable typing shortcuts; matrices of any size with row/column tools, systems and piecewise functions, limits, derivatives, integrals, sums, vectors, sets, logic and trig in Arabic and English.
 

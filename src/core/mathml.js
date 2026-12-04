@@ -24,7 +24,7 @@ function mm(n,o){if(!n)return '<mrow/>';
 export function toMathML(tex,{rtl=false,dig='h',display=true}={}){
   return `<math xmlns="http://www.w3.org/1998/Math/MathML"${display?' display="block"':''}${rtl?' dir="rtl"':''}>${mm(mParse(tex),{rtl,dig})}</math>`;}
 /* import */
-const CH2TEX={'×':'\\times ','÷':'\\div ','±':'\\pm ','∓':'\\mp ','·':'\\cdot ','≤':'\\le ','≥':'\\ge ','≠':'\\ne ','≈':'\\approx ','∞':'\\infty ','π':'\\pi ','→':'\\to ','∈':'\\in ','∉':'\\notin ','∪':'\\cup ','∩':'\\cap ','⊂':'\\subset ','⊆':'\\subseteq ','∅':'\\emptyset ','∠':'\\angle ','°':'\\degree ','∑':'\\sum ','∏':'\\prod ','∫':'\\int ','∬':'\\iint ','∮':'\\oint ','√':'\\sqrt{}','⇒':'\\Rightarrow ','⇔':'\\Leftrightarrow ','{':'\\{','}':'\\}','%':'\\%','&':'\\&'};
+export const CH2TEX={'×':'\\times ','÷':'\\div ','±':'\\pm ','∓':'\\mp ','·':'\\cdot ','≤':'\\le ','≥':'\\ge ','≠':'\\ne ','≈':'\\approx ','∞':'\\infty ','π':'\\pi ','→':'\\to ','∈':'\\in ','∉':'\\notin ','∪':'\\cup ','∩':'\\cap ','⊂':'\\subset ','⊆':'\\subseteq ','∅':'\\emptyset ','∠':'\\angle ','°':'\\degree ','∑':'\\sum ','∏':'\\prod ','∫':'\\int ','∬':'\\iint ','∮':'\\oint ','√':'\\sqrt{}','⇒':'\\Rightarrow ','⇔':'\\Leftrightarrow ','{':'\\{','}':'\\}','%':'\\%','&':'\\&'};
 const OPEN='([{|‖⟨',CLOSE=')]}|‖⟩',DTEX={'{':'\\{','}':'\\}','‖':'\\Vert ','⟨':'\\langle ','⟩':'\\rangle '};
 const wrap=s=>/^(\\[a-zA-Z]+ ?|[^\\\s{}])$/.test(s.trim())?s.trim():`{${s}}`;
 function ml(el){if(el.nodeType===3)return el.textContent.trim();if(el.nodeType!==1)return '';const tag=el.localName,kids=[...el.children],txt=(el.textContent||'').trim(),K=i=>kids[i]?ml(kids[i]):'';

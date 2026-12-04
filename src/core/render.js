@@ -12,7 +12,7 @@ export function eqCanvas(eq,{pt=16,dpi=300,bg='clear',color='#111111'}={}){retur
   const k=dpi/72,fs=pt*k,c=document.createElement('canvas'),x=c.getContext('2d'),L=mathLayout(eq.tex,fs,x,eq.rtl),pad=Math.round(fs*.18);
   c.width=Math.max(8,Math.ceil(L.w+pad*2));c.height=Math.max(8,Math.ceil(L.a+L.d+pad*2));
   if(bg!=='clear'){x.fillStyle=bg==='white'?'#fff':bg;x.fillRect(0,0,c.width,c.height);}
-  x.fillStyle=color;x.strokeStyle=color;L.draw(pad,pad+L.a);return c;});}
+  x.fillStyle=color;x.strokeStyle=color;L.draw(pad,pad+L.a);c.hms={a:L.a,d:L.d,pad};return c;});}
 export async function eqPng(eq,o={}){const dpi=o.dpi||300,c=eqCanvas(eq,{...o,dpi}),u=new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/png'))).arrayBuffer());
   const ph=new Uint8Array(9),dv=new DataView(ph.buffer),ppm=Math.round(dpi/.0254);dv.setUint32(0,ppm);dv.setUint32(4,ppm);ph[8]=1;
   const meta=Uint8Array.from('arabic-math-eq\0'+encodeURIComponent(JSON.stringify({tex:eq.tex,rtl:!!eq.rtl,dig:eq.dig||'h',pt:o.pt||16})),ch=>ch.charCodeAt(0));

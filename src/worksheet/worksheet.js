@@ -56,13 +56,14 @@ function drawFig(x,it,X,Y,w,h){x.save();
 function strokesOn(x,strokes){x.lineCap='round';x.lineJoin='round';for(const s of strokes||[]){x.strokeStyle=s.tool==='erase'?'#ffffff':s.c;x.lineWidth=s.tool==='erase'?s.w*4:s.w;x.beginPath();const p=s.pts;if(!p.length)continue;
     if(s.tool==='circle'&&p.length>1){const r=Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]);x.arc(p[0][0],p[0][1],r,0,Math.PI*2);}
     else{x.moveTo(p[0][0],p[0][1]);if(p.length===1)x.lineTo(p[0][0]+.1,p[0][1]);for(let i=1;i<p.length;i++)x.lineTo(p[i][0],p[i][1]);}x.stroke();}}
-function figCanvas(it,scale=2){const w=it.type==='img'?Math.min(1400,it.w):it.w,h=w*it.h/it.w,c=document.createElement('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+export function figCanvas(it,scale=2){const w=it.type==='img'?Math.min(1400,it.w):it.w,h=w*it.h/it.w,c=document.createElement('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);drawFig(x,it,0,0,c.width,c.height);return c;}
 function figThumb(cv,it){const W=Math.min(180,it.w),H=W*it.h/it.w;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';const x=cv.getContext('2d');x.scale(DPR,DPR);x.fillStyle='#fff';x.fillRect(0,0,W,H);drawFig(x,it,0,0,W,H);}
 
 /* free drawing pad */
 const PAD={w:800,h:400,strokes:[],tool:'pen',c:'#111111',lw:4,cur:null,edit:null};
-export function openDraw(it){PAD.edit=it?it.id:null;PAD.strokes=it?JSON.parse(JSON.stringify(it.strokes)):[];$('#dq').value=it?it.q||'':'';$('#dGrid').checked=it?!!it.grid:true;
+export function openDrawFor(init,cb){openDraw(init?{id:null,...init}:null);PAD.cb=cb;}
+export function openDraw(it){PAD.cb=null;PAD.edit=it?it.id:null;PAD.strokes=it?JSON.parse(JSON.stringify(it.strokes)):[];$('#dq').value=it?it.q||'':'';$('#dGrid').checked=it?!!it.grid:true;
   $('#drawOv').classList.remove('hidden');setTimeout(padDraw,30);}
 function padDraw(){const c=$('#padC'),r=c.getBoundingClientRect();if(!r.width)return;c.width=Math.round(r.width*DPR);c.height=Math.round(r.height*DPR);const x=c.getContext('2d'),k=r.width/PAD.w*DPR;x.scale(k,k);
   x.fillStyle='#fff';x.fillRect(0,0,PAD.w,PAD.h);if($('#dGrid').checked){x.strokeStyle='#e3e8f3';x.lineWidth=1;for(let gx=0;gx<=PAD.w;gx+=25){x.beginPath();x.moveTo(gx,0);x.lineTo(gx,PAD.h);x.stroke();}for(let gy=0;gy<=PAD.h;gy+=25){x.beginPath();x.moveTo(0,gy);x.lineTo(PAD.w,gy);x.stroke();}}
@@ -78,6 +79,7 @@ export function padWire(){const c=$('#padC');const pt=e=>{const r=c.getBoundingC
   $('#dGrid').onchange=padDraw;$('#dUndo').onclick=()=>{PAD.strokes.pop();padDraw();};$('#dClear').onclick=()=>{PAD.strokes=[];padDraw();};
   $('#dCancel').onclick=()=>$('#drawOv').classList.add('hidden');
   $('#dSave').onclick=()=>{if(!PAD.strokes.length){$('#drawOv').classList.add('hidden');return;}const data={type:'draw',q:$('#dq').value.trim(),strokes:PAD.strokes,w:PAD.w,h:PAD.h,grid:$('#dGrid').checked};
+    if(PAD.cb){const cb=PAD.cb;PAD.cb=null;$('#drawOv').classList.add('hidden');cb(data);return;}
     change(()=>{const it=PAD.edit!=null&&ws.items.find(i=>i.id===PAD.edit);if(it)Object.assign(it,data);else ws.items.push({id:nextId(),...data});});$('#drawOv').classList.add('hidden');};
   new ResizeObserver(()=>{if(!$('#drawOv').classList.contains('hidden'))padDraw();}).observe(c);}
 

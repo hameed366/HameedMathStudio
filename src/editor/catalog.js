@@ -26,6 +26,7 @@ export const GAL={
 };
 export const RIBBON=[
   {id:'home',ar:'الرئيسية',en:'Home'},
+  {id:'doc',ar:'المستند',en:'Document'},
   {id:'basic',ar:'أساسيات',en:'Basics',groups:[['frac','الكسور','Fractions'],['script','الأسس','Scripts'],['root','الجذور','Roots'],['brackets','الأقواس','Brackets'],['ops','العمليات','Operators'],['ratio','النسب','Ratio'],['decimal','الدوري','Repeating']]},
   {id:'algebra',ar:'الجبر والمجموعات',en:'Algebra & sets',groups:[['matrix','المصفوفات','Matrices'],['system','الأنظمة','Systems'],['sets','المجموعات','Sets'],['logic','المنطق','Logic']]},
   {id:'calc',ar:'التفاضل والتكامل',en:'Calculus',groups:[['limit','النهايات','Limits'],['deriv','المشتقات','Derivatives'],['integral','التكاملات','Integrals'],['sum','المجاميع','Sums'],['vector','المتجهات','Vectors']]},
