@@ -119,7 +119,7 @@ export function createEditor(env){
     sh.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('button'))return;e.preventDefault();const r=env.canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
       kb.focus({preventScroll:true});if(!val()){draw();return;}const q=nearest(px,py),s=S();if(q){if(e.shiftKey){if(s.A==null)s.A=s.C;s.C=q.p;}else{s.C=q.p;s.A=null;}}blink=true;draw();});
     sh.addEventListener('dblclick',()=>{const s=S(),v=val(),L=level(v,s.C),i=L.b.findIndex(b=>b>=s.C);if(i>0){s.A=L.b[i-1];s.C=L.b[i];draw();}});}
-  return {wire,draw,insert,undo,redo,typed,backspace,move,replaceWord,
+  return {wire,draw,insert,undo,redo,typed,backspace,move,replaceWord,vert,tab,
     focus(){env.kb.focus({preventScroll:true});},
     get fid(){return fid;},get caret(){return S().C;},
     setField(id){if(id===fid)return;fid=id;map=null;snap();draw();},

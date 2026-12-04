@@ -316,3 +316,32 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 @media (max-width:760px){.vtabs{flex-wrap:nowrap}.vtabs #viewSeg{flex:1 1 auto;min-width:0}}
 
 @media (max-width:1100px){.studio{grid-template-columns:minmax(0,1fr)}.studio .stabs{width:100%}.studio .stabs button{flex:1}}
+/* rich text fields with inline equations */
+.rfw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:start;flex:1;min-width:0}
+.rf{min-height:40px;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:7px 9px;font-size:16px;line-height:1.9;color:var(--ink);outline:none;overflow-wrap:anywhere;white-space:pre-wrap}
+.rfw.multi .rf{min-height:78px}.rf:focus{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
+.rf:empty::before{content:attr(data-ph);color:var(--mute)}
+.rf .mq{display:inline-block;vertical-align:middle;background:#fff;border:1px solid #d9dfeb;border-radius:6px;padding:0 3px;margin:0 2px;cursor:pointer;line-height:0}
+.rf .mq:hover{border-color:var(--gold)}.rf .mq img{display:block}
+.rfeq{min-width:40px;min-height:40px;font-size:18px;font-weight:700;color:var(--navy)}
+.chrow{grid-template-columns:auto auto minmax(0,1fr) auto}
+.qed .chrow:has([data-rf^=pl]){grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto}
+/* equation popup */
+.eqov{position:fixed;inset:0;z-index:120;background:rgba(10,20,40,.5);display:flex;align-items:flex-end;justify-content:center}
+.eqpop{background:var(--panel);color:var(--ink);width:min(720px,100%);border-radius:18px 18px 0 0;padding:10px 10px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+@media (min-width:760px){.eqov{align-items:center}.eqpop{border-radius:18px}}
+.eqhead{display:flex;align-items:center;gap:6px}.eqhead b{font-size:16px}
+.eqsheet{position:relative;height:110px;background:#fff;border:2px solid var(--gold);border-radius:12px}.eqsheet canvas{width:100%;height:100%;display:block}
+.eqsheet .eqkb{position:absolute;inset:0;opacity:0;resize:none;border:0;font-size:16px;caret-color:transparent;color:transparent;background:transparent}
+.eqtools{display:flex;gap:6px;align-items:center}.eqtools .ib{min-width:44px;min-height:40px;font-size:18px}
+.eqtabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.eqtabs button{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.eqtabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.eqkeys{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:34vh;overflow:auto}
+.eqkey{min-height:48px;border:1px solid var(--line);background:#fff;border-radius:10px;display:grid;place-items:center;cursor:pointer;color:#111;font-size:20px;padding:2px}
+.eqkey:active{background:#f3e7c0}.eqkey canvas{max-width:100%}
+.eqkeys.calc{grid-template-columns:repeat(5,minmax(0,1fr))}
+/* tests section: no ribbon or panel buttons, the studio gets the whole screen */
+.shell.examview .ctools{display:none}.shell.examview{grid-template-rows:auto minmax(0,1fr) auto}.shell.examview #ribbon{display:none}
+@media (max-width:1100px){.shell.examview .studio{padding:6px;gap:8px}
+  .studio .stabs{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0}.studio .stabs button{min-height:46px;font-size:16px}
+  .shell.examview .spane{border-radius:12px;padding:10px 8px}}

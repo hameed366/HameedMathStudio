@@ -1,14 +1,14 @@
 /* Office Math (OMML) for editable equations in Word.
    Word draws math left-to-right, so an Arabic equation can be written in visual order
    (rows reversed, exponents placed before the base with m:sPre, brackets mirrored) to look right-to-left while staying editable. */
-import {mParse} from './engine.js';
+import {mParse,mixedOrder} from './engine.js';
 import {esc,digits,isNum,BIGOP,LIMS,INTS,dch,mirror} from './convert-common.js';
 const ACC={vec:'⃗',overrightarrow:'⃗',overleftarrow:'⃖',hat:'̂',widehat:'̂',tilde:'̃',dot:'̇',ddot:'̈'};
 const run=(t,plain,ar)=>`<m:r>${plain?'<m:rPr><m:sty m:val="p"/></m:rPr>':''}<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:cs="${ar?'Arial':'Cambria Math'}"/>${ar?'<w:rtl/>':''}</w:rPr><m:t xml:space="preserve">${esc(t)}</m:t></m:r>`;
 const AR=/[؀-ۿ]/;
 function om(n,o){if(!n)return '';const V=o.vis;
   switch(n.t){
-    case 'row':{let c=n.c.filter(k=>k.t!=='caret'&&k.t!=='mark');if(V)c=c.slice().reverse();return c.map(k=>om(k,o)).join('');}
+    case 'row':{let c=n.c.filter(k=>k.t!=='caret'&&k.t!=='mark');if(V)c=mixedOrder(c).reverse();return c.map(k=>om(k,o)).join('');}
     case 'sym':{let v=digits(n.v,o);if(V&&!isNum(v)&&!AR.test(v))v=mirror(v);if(BIGOP.has(v))return run(v,true);return run(v,isNum(v)||AR.test(v)||!/^[a-zA-Z]$/.test(v),AR.test(v));}
     case 'op':return run(V?mirror(n.v):n.v,true);
     case 'txt':return run(n.v,true,AR.test(n.v));

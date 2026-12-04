@@ -2,6 +2,7 @@
 import * as M from './model.js';
 import {examDoc,questionPreview,sectionTitle,VER_AR,VER_EN,marksWord,ctxOf,rich} from './render.js';
 import {store,idb} from '../core/store.js';
+import {initRich} from './rich-field.js';
 import {lang} from '../i18n.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -108,6 +109,9 @@ async function addSamples(){const u=tx('مثال: الوحدة الأولى','Ex
   for(const q of qs)await saveQ(q);renderBank();}
 /* ---------- question editor ---------- */
 function openEditor(q){const isNew=!bank.some(x=>x.id===q.id),ar=lang==='ar';
+  const rf=(key,multi=false,ph='')=>`<div class="rfw${multi?' multi':''}"><div data-rf="${key}" data-multi="${multi?1:''}" dir="${ar?'rtl':'ltr'}" data-ph="${esc(ph)}"></div><button class="ib sm rfeq" data-rfeq="${key}" title="${tx('إدراج معادلة','Insert equation')}" aria-label="${tx('إدراج معادلة','Insert equation')}">∑</button></div>`;
+  const RF={};
+  const valOf=key=>{const [k,i]=key.split(':');if(k==='stem')return q.stem;if(k==='ch')return q.choices[+i];if(k==='blank')return typeof q.answer==='string'?q.answer:'';if(k==='pl')return q.pairs[+i][0];if(k==='pr')return q.pairs[+i][1];return q[k]||'';};
   const dl=(id,vals)=>`<datalist id="${id}">${vals.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
   const body=()=>`<div class="qed">
    <div class="qgrid"><label class="fld sm"><span>${tx('النوع','Type')}</span><select id="eType" class="rsel">${M.TYPES.map(t=>`<option value="${t[0]}"${t[0]===q.type?' selected':''}>${esc(tx(t[1],t[2]))}</option>`).join('')}</select></label>
@@ -116,36 +120,33 @@ function openEditor(q){const isNew=!bank.some(x=>x.id===q.id),ar=lang==='ar';
     <label class="fld sm"><span>${tx('المستوى','Level')}</span><select id="eLevel" class="rsel">${M.LEVELS.map(t=>`<option value="${t[0]}"${t[0]===q.level?' selected':''}>${esc(tx(t[1],t[2]))}</option>`).join('')}</select></label>
     <label class="fld sm"><span>${tx('الدرجة','Marks')}</span><input id="eMarks" inputmode="decimal" dir="ltr" value="${hd(q.marks)}"></label>
     ${M.OBJECTIVE.has(q.type)?'':`<label class="fld sm"><span>${tx('أسطر الإجابة','Answer lines')}</span><input id="eSpace" inputmode="numeric" dir="ltr" value="${hd(q.space)}"></label>`}</div>
-   <label class="fld"><span>${tx('نص السؤال','Question')} <i class="note">${tx('— ضع المعادلة بين علامتي $ $ أو أدرج المعادلة المكتوبة في المحرر','— put math between $ $ or insert the equation from the editor')}${q.type==='blank'?tx('، وضع …… مكان الفراغ',', and …… for each blank'):''}</i></span>
-     <div class="eqbar"><button class="btn sm" data-ins="eStem">∑ ${tx('إدراج المعادلة الحالية','Insert current equation')}</button></div><textarea id="eStem" rows="3" dir="auto">${esc(q.stem)}</textarea></label>
-   ${q.type==='mcq'?`<div class="fld"><span>${tx('الخيارات (اختر الإجابة الصحيحة)','Choices (pick the correct one)')}</span>${q.choices.map((c,i)=>`<div class="chrow"><input type="radio" name="eAns" value="${i}" ${i===q.answer?'checked':''} aria-label="${tx('الإجابة الصحيحة','Correct')}"><b>${(ar?['أ','ب','جـ','د','هـ','و']:['a','b','c','d','e','f'])[i]})</b><input data-ch="${i}" dir="auto" value="${esc(c)}"><button class="ib sm" data-insch="${i}" title="${tx('إدراج المعادلة','Insert equation')}">∑</button>${q.choices.length>2?`<button class="ib sm" data-delch="${i}">×</button>`:''}</div>`).join('')}${q.choices.length<6?`<button class="btn sm" id="eAddCh">＋ ${tx('خيار','choice')}</button>`:''}</div>`:''}
+   <div class="fld"><span>${tx('نص السؤال','Question')} <i class="note">${tx('— اضغط ∑ لإدراج معادلة، والمس المعادلة لتعديلها','— tap ∑ to add an equation; tap an equation to edit it')}${q.type==='blank'?tx('، واكتب …… مكان الفراغ',', and …… for each blank'):''}</i></span>${rf('stem',true)}</div>
+   ${q.type==='mcq'?`<div class="fld"><span>${tx('الخيارات (اختر الإجابة الصحيحة)','Choices (pick the correct one)')}</span>${q.choices.map((c,i)=>`<div class="chrow"><input type="radio" name="eAns" value="${i}" ${i===q.answer?'checked':''} aria-label="${tx('الإجابة الصحيحة','Correct')}"><b>${(ar?['أ','ب','جـ','د','هـ','و']:['a','b','c','d','e','f'])[i]})</b>${rf('ch:'+i)}${q.choices.length>2?`<button class="ib sm" data-delch="${i}" aria-label="${tx('حذف الخيار','Remove choice')}">×</button>`:''}</div>`).join('')}${q.choices.length<6?`<button class="btn sm" id="eAddCh">＋ ${tx('خيار','choice')}</button>`:''}</div>`:''}
    ${q.type==='tf'?`<div class="fld"><span>${tx('الإجابة','Answer')}</span><div class="seg sm" id="eTF"><button data-v="1" class="${q.answer?'on':''}">${tx('صح ✓','True ✓')}</button><button data-v="0" class="${q.answer?'':'on'}">${tx('خطأ ✗','False ✗')}</button></div></div>`:''}
-   ${q.type==='blank'?`<label class="fld sm"><span>${tx('إجابة الفراغ (افصل بين الفراغات بفاصلة ،)','Blank answers (comma separated)')}</span><input id="eBlank" dir="auto" value="${esc(q.answer)}"></label>`:''}
-   ${q.type==='match'?`<div class="fld"><span>${tx('أزواج المطابقة (تُخلط بنود العمود ب في الاختبار)','Matching pairs (column B is shuffled)')}</span>${q.pairs.map((p,i)=>`<div class="chrow"><b>${hd(i+1)}</b><input data-pl="${i}" dir="auto" value="${esc(p[0])}" placeholder="${tx('العمود أ','Column A')}"><input data-pr="${i}" dir="auto" value="${esc(p[1])}" placeholder="${tx('العمود ب','Column B')}">${q.pairs.length>2?`<button class="ib sm" data-delp="${i}">×</button>`:''}</div>`).join('')}<button class="btn sm" id="eAddP">＋ ${tx('زوج','pair')}</button></div>`:''}
+   ${q.type==='blank'?`<div class="fld sm"><span>${tx('إجابة الفراغ (افصل بين الفراغات بفاصلة ،)','Blank answers (comma separated)')}</span>${rf('blank')}</div>`:''}
+   ${q.type==='match'?`<div class="fld"><span>${tx('أزواج المطابقة (تُخلط بنود العمود ب في الاختبار)','Matching pairs (column B is shuffled)')}</span>${q.pairs.map((p,i)=>`<div class="chrow"><b>${hd(i+1)}</b>${rf('pl:'+i,false,tx('العمود أ','Column A'))}${rf('pr:'+i,false,tx('العمود ب','Column B'))}${q.pairs.length>2?`<button class="ib sm" data-delp="${i}">×</button>`:''}</div>`).join('')}<button class="btn sm" id="eAddP">＋ ${tx('زوج','pair')}</button></div>`:''}
    <div class="fld"><span>${tx('الرسم أو الصورة (يظهر يسار السؤال في العربية)','Figure (shown on the left in Arabic)')}</span><div class="figrow">${q.fig?`<img src="${esc(q.fig)}" alt="">`:''}
      <button class="btn sm" id="eFigFile">${tx('صورة من الجهاز','Picture')}</button><button class="btn sm" id="eFigDraw">${tx('رسم حر','Draw')}</button>
      <select id="eFigLab" class="rsel"><option value="">${tx('من مختبر…','From a lab…')}</option><option value="geo">${tx('الهندسة','Geometry')}</option><option value="plot">${tx('الدوال','Graphs')}</option><option value="solid">${tx('المجسمات','Solids')}</option><option value="stats">${tx('الإحصاء','Statistics')}</option></select>
      ${q.fig?`<label class="fld sm"><span>${tx('العرض','Width')}</span><input type="range" id="eFigW" min="20" max="60" value="${q.figW}"></label><button class="btn sm" id="eFigDel">${tx('حذف الرسم','Remove')}</button>`:''}</div></div>
    ${M.OBJECTIVE.has(q.type)&&q.type!=='mcq'?'':`<details class="solbox" ${q.law||q.steps||q.final?'open':''}><summary>${tx('الحل للنسخة المحلولة: القانون ثم خطوات الحل ثم الناتج','Solution for the solved copy: law, steps, answer')}</summary>
-     <label class="fld sm"><span>${tx('القانون','Law')}</span><div class="eqbar"><button class="btn sm" data-ins="eLaw">∑</button></div><input id="eLaw" dir="auto" value="${esc(q.law)}"></label>
-     <label class="fld sm"><span>${tx('التعويض وخطوات الحل (خطوة في كل سطر)','Substitution and steps (one per line)')}</span><div class="eqbar"><button class="btn sm" data-ins="eSteps">∑</button></div><textarea id="eSteps" rows="3" dir="auto">${esc(q.steps)}</textarea></label>
-     ${q.type==='mcq'?'':`<label class="fld sm"><span>${tx('الناتج','Answer')}</span><div class="eqbar"><button class="btn sm" data-ins="eFinal">∑</button></div><input id="eFinal" dir="auto" value="${esc(q.final)}"></label>`}</details>`}
+     <div class="fld sm"><span>${tx('القانون','Law')}</span>${rf('law')}</div>
+     <div class="fld sm"><span>${tx('التعويض وخطوات الحل (خطوة في كل سطر)','Substitution and steps (one per line)')}</span>${rf('steps',true)}</div>
+     ${q.type==='mcq'?'':`<div class="fld sm"><span>${tx('الناتج','Answer')}</span>${rf('final')}</div>`}</details>`}
    <div class="fld"><span>${tx('معاينة: نسخة الطالب ثم المحلولة','Preview: student, then solved')}</span><div class="qprev pc" dir="${ar?'rtl':'ltr'}" id="ePrev"></div></div></div>`;
   const read=()=>{const v=id=>{const e=$('#'+id);return e?e.value:null;};const num=s=>{const n=parseFloat(String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.'));return Number.isFinite(n)?n:0;};
-    q.unit=v('eUnit')??q.unit;q.lesson=v('eLesson')??q.lesson;q.level=v('eLevel')||q.level;q.marks=num(v('eMarks'));if(v('eSpace')!=null)q.space=num(v('eSpace'));q.stem=v('eStem')??q.stem;
-    $$('[data-ch]').forEach(i=>q.choices[+i.dataset.ch]=i.value);const r=document.querySelector('[name=eAns]:checked');if(r)q.answer=+r.value;
-    if(v('eBlank')!=null)q.answer=v('eBlank');$$('[data-pl]').forEach(i=>q.pairs[+i.dataset.pl][0]=i.value);$$('[data-pr]').forEach(i=>q.pairs[+i.dataset.pr][1]=i.value);
-    if(v('eLaw')!=null)q.law=v('eLaw');if(v('eSteps')!=null)q.steps=v('eSteps');if(v('eFinal')!=null)q.final=v('eFinal');};
+    q.unit=v('eUnit')??q.unit;q.lesson=v('eLesson')??q.lesson;q.level=v('eLevel')||q.level;q.marks=num(v('eMarks'));if(v('eSpace')!=null)q.space=num(v('eSpace'));
+    for(const [key,f] of Object.entries(RF)){if(!f.el.isConnected)continue;const val=f.value,[k,i]=key.split(':');if(k==='stem')q.stem=val;else if(k==='ch')q.choices[+i]=val;else if(k==='blank')q.answer=val;else if(k==='pl')q.pairs[+i][0]=val;else if(k==='pr')q.pairs[+i][1]=val;else q[k]=val;}const r=document.querySelector('[name=eAns]:checked');if(r)q.answer=+r.value;};
   const D=openDialog(isNew?tx('سؤال جديد','New question'):tx('تعديل السؤال','Edit question'),body(),[[tx('حفظ في البنك','Save to bank'),async()=>{read();await saveQ(M.normQ(q));renderBank();renderExam();schedulePreview();},true],[tx('إلغاء','Cancel'),null]],'wide');
   const preview=()=>{read();const P=$('#ePrev');if(!P)return;P.innerHTML=questionPreview(M.normQ(q),{dir:ar?'rtl':'ltr'});api.renderEq(P);};
   const rebuild=()=>{read();D.querySelector('.sdbody').innerHTML=body();wire();preview();};
   const insertAt=(el,txt)=>{const s=el.selectionStart??el.value.length,e=el.selectionEnd??s;el.value=el.value.slice(0,s)+txt+el.value.slice(e);el.focus();el.setSelectionRange(s+txt.length,s+txt.length);preview();};
   const eqTxt=()=>{const e=api.currentEq();if(!e||!e.tex){api.toast(tx('اكتب المعادلة في المحرر أولًا','Write the equation in the editor first'));return null;}return `$${e.tex}$`;};
-  function wire(){D.querySelector('#eType').onchange=e=>{read();const t=e.target.value;const nq=M.newQ(t);q.type=t;if(t==='mcq'&&q.choices.length<2){q.choices=nq.choices;q.answer=0;}if(t==='tf')q.answer=!!q.answer&&q.answer!=='';if(t==='match'&&q.pairs.length<2)q.pairs=nq.pairs;if(t==='blank'||M.OBJECTIVE.has(t)===false)q.answer=typeof q.answer==='string'?q.answer:'';if(!M.OBJECTIVE.has(t)&&!q.space)q.space=4;rebuild();};
+  function wire(){for(const k in RF)delete RF[k];D.querySelectorAll('[data-rf]').forEach(el=>{const key=el.dataset.rf;const f=initRich(el,valOf(key),{rtl:ar,multi:!!el.dataset.multi,onInput:preview});f.el=el;RF[key]=f;});
+    D.querySelectorAll('[data-rfeq]').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>RF[b.dataset.rfeq].insertEquation();});
+    D.querySelector('#eType').onchange=e=>{read();const t=e.target.value;const nq=M.newQ(t);q.type=t;if(t==='mcq'&&q.choices.length<2){q.choices=nq.choices;q.answer=0;}if(t==='tf')q.answer=!!q.answer&&q.answer!=='';if(t==='match'&&q.pairs.length<2)q.pairs=nq.pairs;if(t==='blank'||M.OBJECTIVE.has(t)===false)q.answer=typeof q.answer==='string'?q.answer:'';if(!M.OBJECTIVE.has(t)&&!q.space)q.space=4;rebuild();};
     D.querySelector('#eUnit').onchange=()=>{read();};
     D.querySelectorAll('input,textarea,select').forEach(i=>{if(i.id!=='eType')i.addEventListener('input',preview);});
-    D.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{const t=eqTxt();if(t)insertAt($('#'+b.dataset.ins),t);});
-    D.querySelectorAll('[data-insch]').forEach(b=>b.onclick=()=>{const t=eqTxt();if(t)insertAt(D.querySelector(`[data-ch="${b.dataset.insch}"]`),t);});
     D.querySelectorAll('[data-delch]').forEach(b=>b.onclick=()=>{read();const i=+b.dataset.delch;q.choices.splice(i,1);if(q.answer>=q.choices.length||q.answer===i)q.answer=0;rebuild();});
     const add=D.querySelector('#eAddCh');if(add)add.onclick=()=>{read();q.choices.push('');rebuild();};
     D.querySelectorAll('#eTF button').forEach(b=>b.onclick=()=>{q.answer=b.dataset.v==='1';D.querySelectorAll('#eTF button').forEach(x=>x.classList.toggle('on',x===b));preview();});

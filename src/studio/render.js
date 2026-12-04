@@ -15,7 +15,14 @@ export function sectionTitle(type,ar){const A={mcq:'اختر الإجابة ال
 export function ctxOf(exam){const ar=exam.dir!=='ltr';return {ar,dig:ar?'h':'w',n:v=>{const s=String(Math.round(v*100)/100);return ar?s.replace(/[0-9]/g,d=>HD[d]).replace('.','٫'):s;},L:(a,e)=>ar?a:e};}
 export function marksWord(m,c){if(!c.ar)return `${c.n(m)} ${m===1?'mark':'marks'}`;if(m===1)return 'درجة واحدة';if(m===2)return 'درجتان';if(Number.isInteger(m)&&m>=3&&m<=10)return `${c.n(m)} درجات`;return `${c.n(m)} درجة`;}
 // text with math between $…$ → HTML with editable equations; new lines kept
-export function rich(text,c){const parts=String(text||'').split(/\$([^$]+)\$/);return parts.map((p,i)=>i%2?eqHTML(p.trim(),c.ar,c.dig,'inline'):esc(c.ar?p.replace(/(\d)\.(\d)/g,'$1٫$2').replace(/[0-9]/g,d=>HD[d]):p).replace(/\n/g,'<br>')).join('');}
+// plain text that is really math goes through the typesetter so it follows the same rules:
+// a negative number (minus on the right in Arabic) and a unit with a power such as سم²
+const TEXT_MATH=/(^|[\s(=:،,؛])([-−][0-9٠-٩]+(?:[.٫][0-9٠-٩]+)?)(?=$|[\s)،,.؛:])|((?:سم|مم|كم|م|cm|mm|km|m)([²³]))/g;
+function plainHTML(p,c){let out='',last=0;p.replace(TEXT_MATH,(m,pre,neg,unit,pw,off)=>{const start=off+(pre?pre.length:0);out+=textHTML(p.slice(last,start),c);
+    out+=neg?eqHTML(neg.replace('−','-').replace(/[٠-٩]/g,d=>HD.indexOf(d)).replace('٫','.'),c.ar,c.dig,'inline'):eqHTML(`\\text{${unit.slice(0,-1)}}^{${pw==='²'?2:3}}`,c.ar,c.dig,'inline');last=off+m.length;return m;});
+  return out+textHTML(p.slice(last),c);}
+const textHTML=(p,c)=>esc(c.ar?p.replace(/(\d)\.(\d)/g,'$1٫$2').replace(/[0-9]/g,d=>HD[d]):p).replace(/\n/g,'<br>');
+export function rich(text,c){const parts=String(text||'').split(/\$([^$]+)\$/);return parts.map((p,i)=>i%2?eqHTML(p.trim(),c.ar,c.dig,'inline'):plainHTML(p,c)).join('');}
 const BLANK_RE=/(_{3,}|\.{4,}|…{2,})/,IS_BLANK=/^(_{3,}|\.{4,}|…{2,})$/;
 function choicesHTML(it,teacher,c){const q=it.q,letters=c.ar?LET_AR:LET_EN,items=it.order.map((oi,k)=>({k,txt:q.choices[oi],ok:k===it.answer}));
   const long=items.some(x=>x.txt.replace(/\$[^$]*\$/g,'xxxx').length>16)||q.fig,per=items.length<=4&&!long?items.length:items.some(x=>x.txt.length>40)?1:2;

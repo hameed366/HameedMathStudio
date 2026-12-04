@@ -114,6 +114,10 @@ function mParse1(src){
   return row(undefined);
 }
 const FA='۰۱۲۳۴۵۶۷۸۹';
+// Arabic mixed number: the whole number sits on the left of the fraction (as in the Kuwaiti books), so in a right-to-left row
+// the fraction comes first. Only a number followed by a fraction of plain numbers counts as a mixed number.
+const isNumRow=r=>r&&r.t==='row'&&r.c.length>0&&r.c.every(k=>k.t==='caret'||k.t==='mark'||(k.t==='sym'&&/^[0-9٠-٩۰-۹]+$/.test(k.v)));
+export function mixedOrder(c){const k=[...c];for(let i=0;i+1<k.length;i++){const a=k[i],b=k[i+1];if(a.t==='sym'&&/^[0-9٠-٩۰-۹]+$/.test(a.v)&&b.t==='frac'&&isNumRow(b.n)&&isNumRow(b.d)){k[i]=b;k[i+1]=a;i++;}}return k;}
 function mSym(v,rtl){if(rtl){const w=v.replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[۰-۹]/g,d=>FA.indexOf(d));v=MED.dig==='w'?w:MED.dig==='p'?w.replace(/[0-9]/g,d=>FA[d]).replace(/\./g,'٫'):w.replace(/[0-9]/g,d=>AR[d]).replace(/\./g,'٫');v=v.replace(/,/g,'،');if(MMIRROR[v])v=MMIRROR[v];}return v;}
 function mLayout(n,fs,x,rtl){
   const none={w:0,a:fs*.5,d:0,draw(){}};if(!n)return none;
@@ -125,7 +129,7 @@ function mLayout(n,fs,x,rtl){
     case 'row':if(n.ph&&MED.on){const hasC=n.c.some(k=>k.t==='caret'),bw=fs*.6,ba=fs*.7,bd=fs*.1;
         return {w:bw+fs*.08,a:ba,d:bd,draw(X,Y){x.save();x.strokeStyle=hasC?MED.color:(MED.ph||'#8f9ab3');x.globalAlpha=hasC?.9:.85;x.lineWidth=Math.max(1,fs*.035);x.setLineDash([fs*.07,fs*.06]);x.strokeRect(X+fs*.04,Y-ba,bw,ba+bd);x.restore();
           if(hasC)MCARET(rtl?X+bw-fs*.04:X+fs*.12,Y,fs,x);}};}
-    {const bs=n.c.map(k=>mLayout(k,fs,x,rtl));let w=0,a=fs*.5,d=0;for(const b of bs){w+=b.w;a=Math.max(a,b.a);d=Math.max(d,b.d);}
+    {const bs=(rtl?mixedOrder(n.c):n.c).map(k=>mLayout(k,fs,x,rtl));let w=0,a=fs*.5,d=0;for(const b of bs){w+=b.w;a=Math.max(a,b.a);d=Math.max(d,b.d);}
       return {w,a,d,draw(X,Y){let cx=rtl?X+w:X;for(const b of bs){if(rtl){cx-=b.w;b.draw(cx,Y);}else{b.draw(cx,Y);cx+=b.w;}}}};}
     case 'sym':case 'op':case 'txt':{
       const v=n.t==='txt'?n.v:mSym(n.v,rtl),arab=/[\u0600-\u06FF]/.test(v),latinVar=n.t==='sym'&&/^[a-zA-Z]$/.test(v);
@@ -137,7 +141,7 @@ function mLayout(n,fs,x,rtl){
           else x.fillText(v,X+fs*.08,ty);}};}
       if(n.t==='sym'&&(v==='°'||v==='′'||v==='″')){const sf=`400 ${fs*.78}px ${FONT}`;x.font=sf;const dw=x.measureText(v).width;
         return {w:dw+fs*.04,a:fs*.8,d:0,draw(X,Y){x.font=sf;x.textBaseline='alphabetic';x.direction='ltr';x.textAlign='left';x.fillText(v,X+fs*.02,Y-fs*.3);}};}
-      x.font=font;const tw=x.measureText(v).width,pad=n.t==='op'?(n.u?fs*.04:fs*.24):n.t==='txt'?fs*.12:fs*.03,rt=arab&&n.t==='txt';
+      x.font=font;const tw=x.measureText(v).width,pad=n.t==='op'?(n.u?-fs*.05:fs*.24):n.t==='txt'?fs*.12:fs*.03,rt=arab&&n.t==='txt';
       return {w:tw+pad*2,a:fs*.74,d:arab?fs*.36:fs*.22,draw(X,Y){x.font=font;x.textBaseline='alphabetic';x.direction=rt?'rtl':'ltr';x.textAlign=rt?'right':'left';x.fillText(v,rt?X+pad+tw:X+pad,Y);
         if(n.caretAt!=null){x.font=font;const k=x.measureText(v.slice(0,n.caretAt)).width;MCARET(/[\u0621-\u064A]/.test(v)?X+pad+tw-k:X+pad+k,Y,fs,x);}}};}
     case 'frac':{const s=Math.max(fs*.82,8),nb=mLayout(n.n,s,x,rtl),db=mLayout(n.d,s,x,rtl);
