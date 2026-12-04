@@ -1,5 +1,9 @@
 const tabEn={'يوناني':'Greek','علاقات وأسهم':'Relations','مجموعات ومنطق':'Sets & logic','دوال وتفاضل':'Functions','هندسة':'Geometry','فيزياء':'Physics','كيمياء':'Chemistry','العناصر':'Elements','الثوابت':'Constants'};
 export const STR2={tabEn,
+ tabSolid:['المجسمات','Solids'],tabStats:['الإحصاء','Statistics'],openSolid:['مختبر المجسمات','3D solids lab'],openStats:['مختبر الإحصاء والاحتمالات','Statistics & probability lab'],
+ solStepsDoc:['الحل إلى المستند','Solution to document'],
+ solidSideHint:['اختر المجسم وأدخل أبعاده. اسحب لتدويره، واختر العرض المائل لرسم يشبه الكتاب. تظهر قوانين الحجم والمساحة ثم التعويض ثم الناتج، ويمكن إرسال الرسم أو الحل إلى المستند.','Pick a solid and enter its dimensions. Drag to rotate; the oblique view looks like the textbook. Volume and area are shown as law, substitution and result; send the figure or the solution to the document.'],
+ statSideHint:['اختر نوع البيانات ثم التمثيل. النتائج تكتب القانون ثم التعويض ثم الناتج بمصطلحات الاختبارات (الوسيط، المنوال، المدى، الربيعان).','Choose the data type, then the chart. Results show the law, the substitution and the result.'],
  tabGeo:['الهندسة','Geometry'],tabPlot:['الدوال','Graphs'],openGeo:['مختبر الهندسة','Geometry lab'],openPlot:['مختبر الدوال','Graph lab'],plotFromEq:['رسم المعادلة الحالية','Plot the current equation'],
  toDoc:['إلى المستند','To document'],toWs:['إلى ورقة العمل','To worksheet'],resetView:['ملاءمة العرض','Fit view'],gridW:['الشبكة','Grid'],snapW:['التقاط','Snap'],
  exprs:['الدوال والمعادلات','Functions and equations'],plotPh:['مثال: ص = ٢س + ١','e.g. y = 2x + 1'],showHide:['إظهار/إخفاء','Show/hide'],

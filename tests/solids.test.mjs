@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+globalThis.localStorage??={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};
+const SO=await import('../src/lab/solids.js');
+const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} ≈ ${b}`);
+const P={a:5,b:3,c:4,n:3,np:4,h:6,r:3,h2:4};
+const val=(k,p,i)=>SO.computeSteps(k,{...P,...p},true)[i].val;
+test('volumes and areas',()=>{near(val('cube',{a:4},0),64);near(val('cube',{a:4},1),96);near(val('cuboid',{},0),60);near(val('cuboid',{},2),94);
+  near(val('cylinder',{},0),Math.PI*54);near(val('cone',{r:3,h:4},0),5);near(val('cone',{r:3,h:4},1),12*Math.PI);near(val('cone',{r:3,h:4},2),15*Math.PI);
+  near(val('sphere',{r:3},0),36*Math.PI);near(val('sphere',{r:3},1),36*Math.PI);near(val('pyramid',{a:6,h:4},1),48);near(val('pyramid',{a:6,h:4},2),5);near(val('pyramid',{a:6,h:4},4),96);
+  near(val('prism',{n:4,a:2,h:5},1),20);near(val('hemi',{r:3},0),18*Math.PI);near(val('coneCyl',{r:3,h:6,h2:4},0),Math.PI*(54+12));near(val('hemiCyl',{r:3,h:6},0),Math.PI*(54+18));near(val('pyrCub',{a:6,h:2,h2:4},0),72+48);});
+test('law comes first and the π form is exact',()=>{const s=SO.computeSteps('cone',{...P,r:3,h:4},true);const v=s[1];assert.match(v.law,/^ح = /);assert.match(v.res,/12 \\pi/);});
+test('meshes are closed and convex',()=>{for(const k of SO.KINDS.map(x=>x[0])){const M=SO.buildMesh(k,P);for(const e of M.E)assert.equal(e.f.length,2,`${k} edge ${e.a}-${e.b}`);
+  const C=M.C;for(const f of M.F){const d=f.n[0]*(f.c[0]-C[0])+f.n[1]*(f.c[1]-C[1])+f.n[2]*(f.c[2]-C[2]);assert.ok(d>0,k+' outward');}}});
+test('Euler: V − E + F = 2 for polyhedra',()=>{for(const k of ['cube','cuboid','prism','pyramid','pyrCub']){const M=SO.buildMesh(k,P);const used=new Set(M.F.flatMap(f=>f.v));assert.equal(used.size-M.E.length+M.F.length,2,k);}});

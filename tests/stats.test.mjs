@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const S=await import('../src/math/stats.js');
+const near=(a,b,e=1e-9)=>assert.ok(Math.abs(a-b)<e,`${a} ≈ ${b}`);
+test('mean, median (odd/even), mode, range',()=>{const d=S.describe([3,7,7,2,9,4,7]);near(d.mean,39/7);assert.equal(d.median,7);assert.deepEqual(d.modes,[7]);assert.equal(d.range,7);assert.equal(S.median([1,2,3,4]),2.5);});
+test('no mode when every value repeats equally; several modes',()=>{assert.deepEqual(S.modes([1,2,3]),[]);assert.deepEqual(S.modes([1,1,2,2,3]),[1,2]);});
+test('quartiles by the median of each half',()=>{const q=S.quartiles([1,3,5,7,9,11,13]);assert.equal(q.q1,3);assert.equal(q.q2,7);assert.equal(q.q3,11);const q2=S.quartiles([1,2,3,4,5,6,7,8]);assert.equal(q2.q1,2.5);assert.equal(q2.q3,6.5);});
+test('variance and standard deviation',()=>{const d=S.describe([2,4,4,4,5,5,7,9]);near(d.varP,4);near(d.sdP,2);near(d.varS,32/7);});
+test('frequency table and its statistics',()=>{const t=S.freqTable([1,2,2,3,3,3]);assert.deepEqual(t.map(r=>[r.v,r.f,r.cum]),[[1,1,1],[2,2,3],[3,3,6]]);const d=S.describeFreq([[1,1],[2,2],[3,3]]);near(d.mean,14/6);assert.deepEqual(d.modes,[3]);assert.equal(d.sumF,6);});
+test('grouped data: mean from centres, modal class, median by interpolation',()=>{const g=S.describeGrouped([[0,10,5],[10,20,10],[20,30,5]]);near(g.mean,15);assert.deepEqual(g.modal[0],[10,20,10]);near(g.median,15);});
+test('regression and correlation',()=>{const r=S.regression([[1,2],[2,4],[3,6],[4,8]]);near(r.b,2);near(r.a,0);near(r.r,1);const r2=S.regression([[1,3],[2,2],[3,1]]);near(r2.r,-1);});
+test('permutations, combinations, factorial',()=>{assert.equal(S.fact(5),120);assert.equal(S.nPr(5,2),20);assert.equal(S.nCr(10,3),120);assert.equal(S.nCr(3,5),0);});
+test('stem and leaf',()=>{assert.deepEqual(S.stemLeaf([12,15,21,38]),[[1,[2,5]],[2,[1]],[3,[8]]]);});
+test('probability tree paths multiply',()=>{const p=S.treePaths([[{label:'أ',p:.5},{label:'ب',p:.5}],[{label:'ح',p:.3},{label:'ط',p:.7}]]);assert.equal(p.length,4);near(p[0].p,.15);near(p.reduce((s,x)=>s+x.p,0),1);});
+test('Arabic numbers are read',()=>{assert.deepEqual(S.parseNums('٣، ٤٫٥ ٧−'.replace('٧−','-٧')),[3,4.5,-7]);});

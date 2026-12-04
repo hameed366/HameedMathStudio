@@ -234,3 +234,20 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 @media (max-width:900px){.plotlab,.geolab{grid-template-columns:minmax(0,1fr)}.gtools{width:auto;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));max-height:none}.gtool span{display:none}.gtool{justify-content:center}.lside{max-height:none}.anarow{grid-template-columns:110px minmax(0,1fr)}}
 .mn{unicode-bidi:bidi-override;direction:ltr;display:inline-block}
 .anarow>span .mn{margin:0 1px}
+/* solids & statistics labs */
+.solkinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.solkinds .gtool svg{flex:none}
+.solps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fld.sm span{font-size:12px;color:var(--mute)}.fld.sm input,.fld.sm select{min-height:34px;font-size:15px}
+.fld input.bad,.strows input.bad,.trow input.bad{border-color:#c0392b;background:#fdecea}
+.sym{font-style:normal;color:var(--gold);font-weight:700}
+.seg.wrap{flex-wrap:wrap;height:auto}.seg.wrap button{flex:1 1 auto}
+.solres{gap:10px}.solstep{display:flex;flex-direction:column;gap:4px;border-bottom:1px dashed var(--line);padding-bottom:8px}
+.solstep:last-child{border-bottom:0}.solstep>b{color:var(--navy);font-size:14px}:root[data-theme=dark] .solstep>b{color:var(--gold)}
+.soleq{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.soleq canvas{border-radius:8px;border:1px solid var(--line);max-width:100%}
+.strows table{width:100%;border-collapse:collapse;font-size:13px}.strows th{color:var(--mute);font-weight:600;padding:2px 3px;text-align:center}
+.strows td{padding:2px}.strows td input{width:100%;min-width:0;border:1px solid var(--line);background:var(--soft);border-radius:7px;padding:4px 6px;font-size:15px;color:var(--ink)}
+.strows .btn{margin-top:6px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 80px 30px;gap:4px;margin:4px 0}.trow input{border:1px solid var(--line);background:var(--soft);border-radius:7px;padding:4px 6px;font-size:15px;color:var(--ink);min-width:0}
+.statlab textarea{width:100%;font-size:16px}
+@media (max-width:900px){.solkinds{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.solkinds .gtool span{display:inline}}
