@@ -309,9 +309,10 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
   .xq{grid-template-columns:auto minmax(0,1fr) 50px auto auto auto}.xq .mv,.xq [data-qedit]{display:none}}
 .qrich .meq{display:inline-block;vertical-align:middle}.qrich .meq img{max-height:2.2em;vertical-align:middle}
 @media (min-width:1101px){.shell.examview .workspace{grid-template-columns:0 minmax(0,1fr) 0}.shell.examview #sideL,.shell.examview #sideR{display:none}}
-.studio{grid-template-columns:minmax(270px,.9fr) minmax(300px,1fr) minmax(0,1.35fr)}
-.xq{grid-template-columns:auto minmax(0,1fr) 52px auto auto auto auto}
+@media (min-width:1101px){.studio{grid-template-columns:minmax(270px,.9fr) minmax(300px,1fr) minmax(0,1.35fr)}.xq{grid-template-columns:auto minmax(0,1fr) 52px auto auto auto auto}}
 /* view tabs: one scrollable row, labels never squeezed together */
 #viewSeg{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}#viewSeg::-webkit-scrollbar{display:none}
 #viewSeg button{flex:none;white-space:nowrap;padding-inline:12px}
 @media (max-width:760px){.vtabs{flex-wrap:nowrap}.vtabs #viewSeg{flex:1 1 auto;min-width:0}}
+
+@media (max-width:1100px){.studio{grid-template-columns:minmax(0,1fr)}.studio .stabs{width:100%}.studio .stabs button{flex:1}}

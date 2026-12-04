@@ -56,9 +56,11 @@ export function renderBank(){const B=$('#spBank');if(!B)return;const f=ui.f,list
 // a question goes to the section of its type (made if missing), so the exam is grouped like the textbook exams
 function addQuestion(q){if(!q)return;let i=exam.sections.findIndex(s=>s.type===q.type);if(i<0){exam.sections.push({title:'',type:q.type,qids:[]});i=exam.sections.length-1;}
   if(!M.addToExam(exam,q.id,i)){api.toast(tx('السؤال موجود في الاختبار','Already in the exam'));return;}saveExam();renderBank();renderExam();schedulePreview();api.toast(tx('أُضيف إلى الاختبار','Added to the exam'));}
-function moreMenu(btn){closePop();const P=document.createElement('div');P.className='spop';const r=btn.getBoundingClientRect();P.style.top=r.bottom+4+'px';P.style[lang==='ar'?'left':'right']=Math.max(8,lang==='ar'?r.left:innerWidth-r.right)+'px';
+function moreMenu(btn){closePop();const P=document.createElement('div');P.className='spop';const r=btn.getBoundingClientRect();P.style.top=r.bottom+4+'px';
   const items=[['exp',tx('تصدير البنك (JSON)','Export bank (JSON)')],['csv',tx('تصدير CSV','Export CSV')],['tpl',tx('تنزيل قالب CSV','Download CSV template')],['ws',tx('نقل أسئلة ورقة العمل','Bring worksheet questions')],['help',tx('صيغة الاستيراد من Word','Word import format')]];
   P.innerHTML=items.map(([k,l])=>`<button data-k="${k}">${esc(l)}</button>`).join('');document.body.appendChild(P);
+  // keep the menu on screen: open toward the inside of the page from the button
+  const w=P.offsetWidth,want=lang==='ar'?r.left:r.right-w;P.style.left=Math.max(8,Math.min(innerWidth-w-8,want))+'px';
   P.onclick=e=>{const k=e.target.dataset.k;closePop();if(k==='exp')exportBank();if(k==='csv')exportCSV(false);if(k==='tpl')exportCSV(true);if(k==='ws')fromWorksheet();if(k==='help')importHelp();};
   setTimeout(()=>document.addEventListener('pointerdown',function h(ev){if(!P.contains(ev.target)){closePop();document.removeEventListener('pointerdown',h);}}),0);}
 const closePop=()=>$$('.spop').forEach(p=>p.remove());
