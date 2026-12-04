@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hameed Math Studio Pro</title>
+<meta name="theme-color" content="#0f2347">
+<meta name="description" content="استوديو رياضيات عربي وإنجليزي: محرر معادلات بصري، أوراق عمل واختبارات، وتصدير Word وPDF.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&family=Scheherazade+New:wght@400;700&display=swap">
+</head>
+<body>
+<div id="app" class="shell">
+  <header class="titlebar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><div><b data-i="app">Hameed Math Studio Pro</b><small data-i="by">إعداد الأستاذ حميد خلف العجة</small></div></div>
+    <nav class="menubar" id="menubar" role="menubar"></nav>
+    <div class="qat" id="qat" aria-label="Quick access"></div>
+    <div class="tb-end">
+      <div class="seg sm" id="langSeg"><button data-v="ar">ع</button><button data-v="en">EN</button></div>
+      <button class="ib" id="themeBtn" data-tt="theme"></button>
+      <button class="ib mobile-only" id="menuBtn" data-tt="mFile"></button>
+    </div>
+  </header>
+  <section class="ribbon" id="ribbon">
+    <div class="rtabs" id="rtabs" role="tablist"></div>
+    <div class="rpanel" id="rpanel"></div>
+  </section>
+  <div class="workspace" id="workspace">
+    <aside class="side" id="sideL">
+      <div class="side-tabs" id="sideTabs"><button data-v="lib" data-i="library">معادلاتي</button><button data-v="recent" data-i="recent">الأخيرة</button><button data-v="proj" data-i="projects">المشروعات</button></div>
+      <div class="side-body" id="sideBody"></div>
+    </aside>
+    <main class="center" id="center">
+      <div class="ctabs"><div class="seg" id="viewSeg"><button data-v="eq" data-i="tabEq">المعادلة</button><button data-v="ws" data-i="tabWs">ورقة العمل</button></div>
+        <div class="ctools"><button class="ib" id="tglL" data-tt="toggleLeft"></button><button class="ib" id="tglR" data-tt="toggleRight"></button><button class="ib" id="focusBtn" data-tt="focusMode"></button><button class="ib" id="fullBtn" data-tt="fullscreen"></button></div></div>
+      <div id="eqView" class="view">
+        <div class="frow"><div class="seg" id="fSeg"><button data-v="fx" data-i="fEq">السؤال</button><button data-v="fa" data-i="fAns">الإجابة</button></div>
+          <div class="frow-end"><button class="ib" id="vUndo" data-tt="undo" data-sc="Ctrl+Z"></button><button class="ib" id="vRedo" data-tt="redo" data-sc="Ctrl+Y"></button><button class="ib" id="kbBtn" data-tt="toggleKb"></button></div></div>
+        <div class="sheet" id="sheet"><canvas id="pv"></canvas><span class="which" id="which"></span>
+          <textarea id="kb" aria-label="Equation input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" rows="1"></textarea></div>
+        <div class="suggest hidden" id="suggest"></div>
+        <div class="mkb" id="mkb"></div>
+        <label class="fld"><span data-i="qText">نص السؤال (اختياري)</span><input id="fq" dir="auto" data-ph="qPh"></label>
+        <div class="acts"><button class="btn pri" id="addBtn"></button><button class="btn ghost hidden" id="cancelEdit" data-i="cancelEdit"></button><button class="btn ghost" id="clearBtn" data-i="clearEq"></button></div>
+      </div>
+      <div id="wsView" class="view hidden"></div>
+    </main>
+    <aside class="side props" id="sideR"></aside>
+  </div>
+  <footer class="status" id="status"></footer>
+</div>
+<div class="ov hidden" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="menu-pop hidden" id="pop"></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fileEq" accept="image/png,image/svg+xml,.svg" hidden>
+<input type="file" id="fileProj" accept=".json,application/json" hidden>
+<input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2" hidden>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

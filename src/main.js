@@ -1,0 +1,346 @@
+/* Hameed Math Studio Pro — application shell */
+import './styles.css';
+import {SYM_TABS,CONSTS,GREEK_TEX,MED,convertDir,setFonts} from './core/engine.js';
+import {thumb,eqPng,eqJpg,eqSvg,readPng,readSvg} from './core/render.js';
+import {toMathML,mathmlToLatex} from './core/mathml.js';
+import {toOMML} from './core/omml.js';
+import {envAt,envOp,matrixTex,convertDigits} from './core/tex-tools.js';
+import {store,idb} from './core/store.js';
+import {t,lang,setLang,apply,addStrings} from './i18n.js';
+import {ic} from './ui/icons.js';
+import {createEditor} from './editor/visual-editor.js';
+import {GAL,RIBBON,LAWS,NAMES,DEFAULT_SHORTCUTS,KEYS} from './editor/catalog.js';
+import {WS_HTML} from './worksheet/ws-view.js';
+import * as W from './worksheet/worksheet.js';
+import {STR2} from './strings2.js';
+addStrings(STR2);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- state ---------- */
+const SAMPLE_EQ={fx:'\\frac{س + ١}{٢} = \\sqrt{١٦} + ٣^{٢}',fa:'',fq:'حل المعادلة:',rtl:true,dig:'h'};
+let eq=Object.assign({},SAMPLE_EQ,store.get('hms-eq',{}));
+let opt=Object.assign({pt:16,dpi:300,bg:'clear',color:'#111111'},store.get('hms-opt',{}));
+let ui=Object.assign({view:'eq',rtab:'basic',side:'lib',showL:true,showR:true,kb:true,kbTab:'h',zoom:1,theme:'light',accent:'#c9a227',arFont:'Amiri',qat:['undo','redo','copyImg','exPng','exDocx','addWs']},store.get('hms-ui',{}));
+let shortcuts=store.get('hms-shortcuts',null)||DEFAULT_SHORTCUTS.map(s=>[...s]);
+let recent=store.get('hms-recent',[]),favs=store.get('hms-favs',[]),lib=store.get('hms-lib',[]),eqHistory=store.get('hms-eqhist',[]);
+let editId=null,projectId=store.get('hms-proj',null),saveTimer=null,saveState='saved';
+const saveEq=()=>{store.set('hms-eq',eq);queueProjectSave();},saveUi=()=>store.set('hms-ui',ui),saveOpt=()=>store.set('hms-opt',opt);
+
+/* ---------- small helpers ---------- */
+let toastT;function toast(m,ms=2400){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),ms);}
+let dlP=null;const dlCap=()=>dlP||(dlP=(window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null));
+async function saveFile(name,blob){try{const d=await dlCap();if(d){await d.save({filename:name,data:blob});return;}}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.code||e.message||e)))return;}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}catch(e){toast(t('tFail'));}}
+const copyText=async(s,msg)=>{try{await navigator.clipboard.writeText(s);toast(msg||t('tTex'));}catch(e){toast(t('tFail'));}};
+const cur=()=>({tex:(ed.fid==='fa'?eq.fa:eq.fx).trim(),rtl:eq.rtl,dig:eq.dig});
+const need=()=>{const c=cur();if(!c.tex){toast(t('tWrite'));return null;}return c;};
+const fileBase=()=>'equation';
+
+/* ---------- editor ---------- */
+const ed=createEditor({canvas:$('#pv'),kb:$('#kb'),sheet:$('#sheet'),
+  get:f=>eq[f]||'',set:(f,v)=>{eq[f]=v;},rtl:()=>eq.rtl,dig:()=>eq.dig,color:()=>opt.color,zoom:()=>ui.zoom,t,dirUI:()=>lang==='ar'?'rtl':'ltr',
+  shortcuts:()=>shortcuts,onChange:()=>{saveEq();syncCode();renderProps(true);},onCaret:(c,n)=>status({c,n}),onSubmit:()=>addOrUpdate(),
+  onPasteImage:f=>openEqFile(f),onPasteMathML:s=>importFormula(s),onSuggest:w=>suggestFor(w),onFocus:()=>{target='ve';}});
+let target='ve';
+function insertTex(tex,plain,label){if(typeof tex==='function')tex=tex(eq.rtl);if(!tex.includes('|')&&/^\\begin\{[a-zA-Z]+\}/.test(tex))tex=tex.replace(/^(\\begin\{[a-zA-Z]+\})/,'$1|');
+  if(target==='fq'){const F=$('#fq'),a=F.selectionStart??F.value.length;F.value=F.value.slice(0,a)+(plain||tex.replace('|',''))+F.value.slice(F.selectionEnd??a);eq.fq=F.value;saveEq();return;}
+  ed.insert(tex);ed.focus();pushRecent(tex,label);}
+function pushRecent(tex,label){recent=[{tex,label:label||''}].concat(recent.filter(r=>r.tex!==tex)).slice(0,30);store.set('hms-recent',recent);if(ui.kbTab==='recent')renderKb();}
+function setDir(r,convert=true){if(r===eq.rtl)return;eq.rtl=r;if(convert){eq.fx=convertDir(eq.fx,r);eq.fa=convertDir(eq.fa,r);}if(!r)eq.dig='w';else if(eq.dig==='w'&&convert)eq.dig='h';saveEq();ed.reset();refreshAll();}
+function setDig(d,convert){eq.dig=d;if(convert){eq.fx=convertDigits(eq.fx,d);eq.fa=convertDigits(eq.fa,d);ed.reset();}saveEq();refreshAll();}
+
+/* ---------- commands: menus, ribbon and quick access share them ---------- */
+const CMD={
+  newProject:{ic:'newFile',run:()=>newProject()},openProject:{ic:'open',run:()=>$('#fileProj').click()},saveProject:{ic:'save',sc:'Ctrl+S',run:()=>exportProject()},
+  importLatex:{ic:'fileIn',run:()=>importDialog()},importImg:{ic:'image',run:()=>$('#fileEq').click()},
+  undo:{ic:'undo',sc:'Ctrl+Z',run:()=>ui.view==='ws'?W.wsUndo():ed.undo()},redo:{ic:'redo',sc:'Ctrl+Y',run:()=>ui.view==='ws'?W.wsRedo():ed.redo()},
+  copyImg:{ic:'copy',run:()=>copyImage()},copyTex:{ic:'code',run:()=>{const c=need();if(c)copyText(ed.selection()||c.tex);}},copyMathML:{ic:'copyI',run:()=>{const c=need();if(c)copyText(toMathML(c.tex,c),t('tMathML'));}},
+  paste:{ic:'paste',run:async()=>{try{const s=await navigator.clipboard.readText();if(s){ed.focus();s.trim().startsWith('<math')?importFormula(s):ed.insert(s);}}catch(e){toast(t('tPasteHint'));}}},
+  selectAll:{ic:'grid',sc:'Ctrl+A',run:()=>{ed.focus();ed.selectAll();}},clearEq:{ic:'eraser',run:()=>clearFields()},
+  zoomIn:{ic:'zoomIn',sc:'Ctrl+=',run:()=>setZoom(ui.zoom+.1)},zoomOut:{ic:'zoomOut',sc:'Ctrl+-',run:()=>setZoom(ui.zoom-.1)},zoomReset:{ic:'search',sc:'Ctrl+0',run:()=>setZoom(1)},
+  fullscreen:{ic:'max',sc:'F11',run:()=>toggleFull()},focusMode:{ic:'focus',run:()=>{$('#app').classList.toggle('focus');ed.draw();}},
+  toggleLeft:{ic:'panelL',run:()=>togglePanel('L')},toggleRight:{ic:'panelR',run:()=>togglePanel('R')},toggleKb:{ic:'keyboard',run:()=>{ui.kb=!ui.kb;saveUi();renderKb();}},
+  theme:{ic:'moon',run:()=>{ui.theme=ui.theme==='dark'?'light':'dark';saveUi();applyTheme();}},
+  settings:{ic:'settings',run:()=>settingsDialog()},shortcuts:{ic:'command',run:()=>shortcutsDialog()},keysHelp:{ic:'keyboard',run:()=>keysDialog()},about:{ic:'info',run:()=>aboutDialog()},
+  exPng:{ic:'image',run:async()=>{const c=need();if(c)saveFile(fileBase()+'.png',(await eqPng(c,opt)).blob);}},
+  exJpg:{ic:'image',run:async()=>{const c=need();if(c)saveFile(fileBase()+'.jpg',(await eqJpg(c,opt)).blob);}},
+  exSvg:{ic:'pen',run:()=>{const c=need();if(c)saveFile(fileBase()+'.svg',new Blob([eqSvg(c,opt)],{type:'image/svg+xml'}));}},
+  exTex:{ic:'code',run:()=>{const c=need();if(c)saveFile(fileBase()+'.tex',new Blob([c.tex],{type:'text/plain'}));}},
+  exMathML:{ic:'code',run:()=>{const c=need();if(c)saveFile(fileBase()+'.mml',new Blob([toMathML(c.tex,c)],{type:'application/mathml+xml'}));}},
+  exDocx:{ic:'text',run:()=>exportEqDocx()},
+  exHtml:{ic:'text',run:()=>{const c=need();if(c)saveFile(fileBase()+'.html',new Blob([`<!DOCTYPE html><html lang="${c.rtl?'ar':'en'}" dir="${c.rtl?'rtl':'ltr'}"><meta charset="utf-8"><title>Equation</title><body style="font-size:28px">${toMathML(c.tex,c)}${eqSvg(c,{...opt,pt:20})}</body></html>`],{type:'text/html'}));}},
+  exJson:{ic:'fileDown',run:()=>{const c=need();if(c)saveFile(fileBase()+'.json',new Blob([JSON.stringify({app:'hameed-math-studio',type:'equation',...c,answer:eq.fa,question:eq.fq},null,1)],{type:'application/json'}));}},
+  addWs:{ic:'listPlus',sc:'Ctrl+Enter',run:()=>addOrUpdate()},libSave:{ic:'star',run:()=>saveToLib()},
+  customMatrix:{ic:'grid3',run:()=>matrixDialog()},
+  dirAr:{ic:'alignR',run:()=>setDir(true)},dirEn:{ic:'alignL',run:()=>setDir(false)},digH:{ic:'hash',run:()=>setDig('h',true)},digP:{ic:'hash',run:()=>setDig('p',true)},digW:{ic:'hash',run:()=>setDig('w',true)}};
+const MENUS=[['mFile',['newProject','openProject','saveProject','-','importLatex','importImg','-','exPng','exJpg','exSvg','exDocx','exTex','exMathML','exHtml','exJson']],
+  ['mEdit',['undo','redo','-','copyImg','copyTex','copyMathML','paste','-','selectAll','clearEq','-','libSave']],
+  ['mView',['zoomIn','zoomOut','zoomReset','-','fullscreen','focusMode','toggleLeft','toggleRight','toggleKb','-','theme']],
+  ['mInsert',['customMatrix','addWs','-','dirAr','dirEn','digH','digP','digW']],
+  ['mTools',['settings','shortcuts','keysHelp']],['mHelp',['keysHelp','about']]];
+function run(id){const c=CMD[id];if(c)c.run();}
+function popMenu(anchor,items){const p=$('#pop');p.innerHTML=items.map(id=>id==='-'?'<hr>':`<button data-c="${id}">${ic(CMD[id].ic,16)}<span>${t(id)}</span>${CMD[id].sc?`<kbd>${CMD[id].sc}</kbd>`:''}</button>`).join('');
+  p.classList.remove('hidden');const r=anchor.getBoundingClientRect(),W=p.offsetWidth,H=p.offsetHeight;
+  let x=lang==='ar'?r.right-W:r.left;x=Math.max(6,Math.min(innerWidth-W-6,x));let y=r.bottom+4;if(y+H>innerHeight-6)y=Math.max(6,innerHeight-H-6);p.style.left=x+'px';p.style.top=y+'px';
+  p.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{closePop();run(b.dataset.c);});}
+const closePop=()=>{$('#pop').classList.add('hidden');$$('.menubar>button').forEach(b=>b.classList.remove('on'));$$('.gal').forEach(g=>g.remove());};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,.gal,.menubar>button,.rbtn,#menuBtn'))closePop();});
+function renderMenus(){$('#menubar').innerHTML=MENUS.map(([k],i)=>`<button data-m="${i}" role="menuitem">${t(k)}</button>`).join('');
+  $$('#menubar>button').forEach(b=>b.onclick=()=>{const was=b.classList.contains('on');closePop();if(was)return;b.classList.add('on');popMenu(b,MENUS[+b.dataset.m][1]);});
+  $('#menuBtn').innerHTML=ic('menu');$('#menuBtn').onclick=e=>popMenu(e.currentTarget,MENUS.flatMap(m=>m[1].concat('-')).slice(0,-1));
+  $('#qat').innerHTML=ui.qat.filter(id=>CMD[id]).map(id=>`<button data-c="${id}" data-tt="${id}" ${CMD[id].sc?`data-sc="${CMD[id].sc}"`:''}>${ic(CMD[id].ic)}</button>`).join('');
+  $$('#qat [data-c]').forEach(b=>b.onclick=()=>run(b.dataset.c));}
+
+/* ---------- ribbon ---------- */
+function galItems(key){return GAL[key].map(([tex,ar,en])=>({tex,label:lang==='ar'?ar:en}));}
+function symItems(tabName){const tab=SYM_TABS.find(s=>s[0]===tabName);if(!tab)return [];
+  if(tabName==='الثوابت')return CONSTS.map(c=>({tex:c[2],label:c[1],plain:c[3]}));
+  return tab[1].filter(it=>it[1]!=='@chem').map(it=>({tex:it[1]!=null?it[1]:'\\'+GREEK_TEX[it[0]]+' ',label:it[0],plain:it[2]}));}
+function lawItems(){return LAWS.map(l=>({tex:eq.rtl?l[2]:l[3],label:lang==='ar'?l[0]:l[1]}));}
+function openGallery(anchor,title,items,extra){closePop();const g=document.createElement('div');g.className='gal';
+  g.innerHTML=`<h4>${esc(title)}</h4><div class="galg">${items.map((it,i)=>`<button data-g="${i}" title="${esc(it.label)}"><canvas></canvas><span>${esc(it.label)}</span></button>`).join('')}</div>${extra?`<div class="acts" style="margin-top:8px">${extra}</div>`:''}`;
+  document.body.appendChild(g);g.querySelectorAll('[data-g]').forEach(b=>{const it=items[+b.dataset.g],tex=typeof it.tex==='function'?it.tex(eq.rtl):it.tex;
+    thumb(b.querySelector('canvas'),tex,eq.rtl,{fs:18,maxW:150,minW:60,minH:34,dig:eq.dig,ph:true});b.onclick=()=>{closePop();insertTex(it.tex,it.plain,it.label);};});
+  g.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{closePop();run(b.dataset.c);});
+  const r=anchor.getBoundingClientRect(),W=g.offsetWidth,H=g.offsetHeight;let x=lang==='ar'?r.right-W:r.left;x=Math.max(6,Math.min(innerWidth-W-6,x));let y=r.bottom+4;if(y+H>innerHeight-6)y=Math.max(6,r.top-H-4);
+  g.style.left=x+'px';g.style.top=y+'px';}
+const rb=(id,label,thumbTex,attrs='')=>`<button class="rbtn" ${attrs} data-tt-text="${esc(label)}" title="${esc(label)}">${thumbTex!=null?`<canvas data-th="${esc(thumbTex)}"></canvas>`:''}<span>${esc(label)}</span>${attrs.includes('data-gal')||attrs.includes('data-sym')||attrs.includes('data-laws')?`<span class="dd">${ic('chev',12)}</span>`:''}</button>`;
+const cb=(id,big=true)=>`<button class="rbtn${big?'':' sm'}" data-c="${id}" title="${esc(t(id))}${CMD[id].sc?` (${CMD[id].sc})`:''}">${ic(CMD[id].ic,big?22:16)}<span>${esc(t(id))}</span></button>`;
+function renderRibbon(){$('#rtabs').innerHTML=RIBBON.map(r=>`<button data-r="${r.id}" class="${r.id===ui.rtab?'on':''}" role="tab">${lang==='ar'?r.ar:r.en}</button>`).join('');
+  $$('#rtabs [data-r]').forEach(b=>b.onclick=()=>{ui.rtab=b.dataset.r;saveUi();renderRibbon();});
+  const R=RIBBON.find(r=>r.id===ui.rtab)||RIBBON[0];let h='';
+  const grp=(label,body)=>`<div class="rgroup"><div class="gbody">${body}</div><div class="glabel">${esc(label)}</div></div>`;
+  if(R.id==='home'){
+    h+=grp(t('clipboardG'),`${cb('copyImg')}<div class="rcol">${cb('copyTex',false)}${cb('copyMathML',false)}${cb('paste',false)}</div>`);
+    h+=grp(t('historyG'),`${cb('undo')}${cb('redo')}`);
+    h+=grp(t('dirG'),`<button class="rbtn${eq.rtl?' on':''}" data-c="dirAr"><canvas data-th="س^{٢} + \\sqrt{ص}" data-rtl="1"></canvas><span>${t('dirAr')}</span></button><button class="rbtn${!eq.rtl?' on':''}" data-c="dirEn"><canvas data-th="x^{2} + \\sqrt{y}" data-rtl="0"></canvas><span>${t('dirEn')}</span></button>`);
+    h+=grp(t('digG'),`<div class="rcol">${cb('digH',false)}${cb('digP',false)}${cb('digW',false)}</div>`);
+    h+=grp(t('wsG'),`${cb('addWs')}${cb('libSave')}`);
+    h+=grp(t('optsG'),`${cb('toggleKb')}${cb('settings')}`);}
+  else if(R.groups){for(const [key,ar,en] of R.groups){const items=GAL[key];const first=typeof items[0][0]==='function'?items[0][0](eq.rtl):items[0][0];
+      const small=items.slice(1,4).map(([tx,a,e],i)=>`<button class="rbtn sm" data-q="${key}:${i+1}" title="${esc(lang==='ar'?a:e)}"><canvas data-th="${esc(typeof tx==='function'?tx(eq.rtl):tx)}" data-sm="1"></canvas></button>`).join('');
+      h+=grp(lang==='ar'?ar:en,`${rb(key,lang==='ar'?ar:en,first,`data-gal="${key}"`)}<div class="rcol">${small}</div>${key==='matrix'?cb('customMatrix'):''}`);}}
+  else if(R.id==='symbols'){const tabs=[['يوناني','αβγ'],['علاقات وأسهم','\\Rightarrow '],['مجموعات ومنطق','\\cup '],['دوال وتفاضل','\\int '],['هندسة','\\angle '],['فيزياء','\\lambda '],['كيمياء','\\rightleftharpoons '],['العناصر','\\text{Fe}'],['الثوابت','\\hbar ']];
+    h+=grp(t('symbols'),tabs.map(([n,s])=>rb(n,lang==='ar'?n:STR2.tabEn[n],s,`data-sym="${esc(n)}"`)).join(''));
+    h+=grp(t('formulas'),rb('laws',t('formulas'),eq.rtl?'م = \\pi نق^{٢}':'A = \\pi r^{2}','data-laws="1"'));}
+  else if(R.id==='export'){h+=grp(t('imageG'),`${cb('exPng')}${cb('exJpg')}${cb('exSvg')}${cb('copyImg')}`);h+=grp(t('wordG'),`${cb('exDocx')}${cb('copyMathML')}`);
+    h+=grp(t('dataG'),`${cb('exTex')}${cb('exMathML')}${cb('exHtml')}${cb('exJson')}`);}
+  $('#rpanel').innerHTML=h;
+  $$('#rpanel canvas[data-th]').forEach(c=>{const r=c.dataset.rtl!=null?c.dataset.rtl==='1':eq.rtl;thumb(c,c.dataset.th,r,{fs:c.dataset.sm?15:21,maxW:c.dataset.sm?64:92,maxH:c.dataset.sm?24:44,minW:c.dataset.sm?34:50,minH:c.dataset.sm?24:36,dig:r?eq.dig:'w',bg:'',color:getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#111',ph:true,pad:3});});
+  $$('#rpanel [data-c]').forEach(b=>b.onclick=()=>run(b.dataset.c));
+  $$('#rpanel [data-gal]').forEach(b=>b.onclick=()=>{const k=b.dataset.gal,g=RIBBON.find(r=>r.groups&&r.groups.some(x=>x[0]===k)).groups.find(x=>x[0]===k);openGallery(b,lang==='ar'?g[1]:g[2],galItems(k),k==='matrix'?`<button class="btn sm" data-c="customMatrix">${t('customMatrix')}</button>`:'');});
+  $$('#rpanel [data-q]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.q.split(':'),it=GAL[k][+i];insertTex(it[0],null,lang==='ar'?it[1]:it[2]);});
+  $$('#rpanel [data-sym]').forEach(b=>b.onclick=()=>openGallery(b,b.textContent.trim(),symItems(b.dataset.sym)));
+  $$('#rpanel [data-laws]').forEach(b=>b.onclick=()=>openGallery(b,t('formulas'),lawItems()));}
+
+/* ---------- on-screen keyboard ---------- */
+let kbEditFav=false;
+const KB_TABS=[['h','kH'],['w','kW'],['ar','kAr'],['en','kEn'],['gr','kGr'],['sym','kSym'],['tpl','kTpl'],['recent','kbRecent'],['fav','kbFav']];
+function allSymbols(){const out=[];for(const k in GAL)for(const [tex,ar,en] of GAL[k])out.push({tex,label:ar+' '+en});
+  for(const tb of SYM_TABS){if(!tb[1])continue;for(const it of tb[1]){if(it[1]==='@chem')continue;const tex=it[1]!=null?it[1]:'\\'+GREEK_TEX[it[0]]+' ';out.push({tex,label:it[0]+' '+(NAMES[it[0]]||'')+' '+(GREEK_TEX[it[0]]||'')+' '+tb[0]});}}
+  for(const c of CONSTS)out.push({tex:c[2],label:c[0]+' '+c[1]});for(const l of LAWS)out.push({tex:eq.rtl?l[2]:l[3],label:l[0]+' '+l[1]});return out;}
+function renderKb(){const K=$('#mkb');K.classList.toggle('hidden',!ui.kb);$('#kbBtn').classList.toggle('on',ui.kb);if(!ui.kb)return;
+  const q=($('#kbq')&&$('#kbq').value)||'';
+  K.innerHTML=`<div class="mkb-top"><div class="mkb-tabs">${KB_TABS.map(([k,l])=>`<button data-k="${k}" class="${k===ui.kbTab&&!q?'on':''}">${t(l)}</button>`).join('')}</div>
+    <input id="kbq" type="search" dir="auto" value="${esc(q)}" placeholder="${esc(t('kbSearch'))}" aria-label="${esc(t('search'))}"><button class="ib${kbEditFav?' on':''}" id="kbFavBtn" title="${esc(t('kbFavEdit'))}">${ic('star',16)}</button></div>
+    <div class="mkb-keys" id="mkbKeys"></div>`;
+  let keys;if(q.trim()){const w=q.trim().toLowerCase();keys=allSymbols().filter(s=>(s.label+' '+s.tex).toLowerCase().includes(w)).slice(0,60);}
+  else if(ui.kbTab==='recent')keys=recent.map(r=>({tex:r.tex,label:r.label}));
+  else if(ui.kbTab==='fav')keys=favs.map(f=>({tex:f,label:''}));
+  else keys=(KEYS[ui.kbTab]||[]).map(k=>({tex:k.length===1&&/[α-ωΑ-Ω]/.test(k)?'\\'+GREEK_TEX[k]+' ':k,label:k}));
+  const box=$('#mkbKeys');
+  box.innerHTML=keys.length?keys.map((k,i)=>`<button data-x="${i}" class="${favs.includes(k.tex)?'fav':''}" title="${esc(k.label||k.tex)}"><canvas></canvas></button>`).join(''):`<p class="empty">${t(ui.kbTab==='fav'?'kbFavEmpty':'libEmpty')}</p>`;
+  box.querySelectorAll('[data-x]').forEach(b=>{const k=keys[+b.dataset.x];thumb(b.querySelector('canvas'),typeof k.tex==='function'?k.tex(eq.rtl):k.tex,eq.rtl,{fs:17,maxW:110,maxH:40,minW:30,minH:26,dig:ui.kbTab==='w'?'w':eq.dig,bg:'',ph:true,pad:2});
+    b.addEventListener('pointerdown',e=>e.preventDefault());
+    b.onclick=()=>{if(kbEditFav){favs=favs.includes(k.tex)?favs.filter(f=>f!==k.tex):favs.concat(k.tex);store.set('hms-favs',favs);b.classList.toggle('fav');return;}insertTex(k.tex,null,k.label);};});
+  $$('#mkb [data-k]').forEach(b=>b.onclick=()=>{ui.kbTab=b.dataset.k;saveUi();$('#kbq').value='';renderKb();});
+  $('#kbq').oninput=()=>{const pos=$('#kbq').selectionStart;renderKb();const n=$('#kbq');n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}};
+  $('#kbFavBtn').onclick=()=>{kbEditFav=!kbEditFav;K.classList.toggle('editfav',kbEditFav);renderKb();if(kbEditFav)toast(t('kbFavEdit'),3000);};
+  K.classList.toggle('editfav',kbEditFav);}
+// suggestions while typing letters in the equation
+function suggestFor(w){const S=$('#suggest');if(!w||w.length<2){S.classList.add('hidden');return;}const lw=w.toLowerCase();
+  const hits=[];for(const [trig,tex] of shortcuts)if(trig.toLowerCase().startsWith(lw)&&hits.length<6)hits.push({tex,label:trig});
+  for(const s of allSymbols()){if(hits.length>=8)break;if(s.label.toLowerCase().split(/\s+/).some(x=>x.startsWith(lw))&&!hits.some(h=>h.tex===s.tex))hits.push({tex:s.tex,label:s.label.split(' ')[0]});}
+  if(!hits.length){S.classList.add('hidden');return;}
+  S.innerHTML=`<span>${t('suggest')}</span>`+hits.map((h,i)=>`<button data-s="${i}"><canvas></canvas><small>${esc(h.label)}</small></button>`).join('');S.classList.remove('hidden');
+  S.querySelectorAll('[data-s]').forEach(b=>{const h=hits[+b.dataset.s];thumb(b.querySelector('canvas'),typeof h.tex==='function'?h.tex(eq.rtl):h.tex,eq.rtl,{fs:14,maxW:70,minW:22,minH:20,dig:eq.dig,bg:'',ph:true,pad:2});
+    b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{ed.replaceWord(typeof h.tex==='function'?h.tex(eq.rtl):h.tex);S.classList.add('hidden');ed.focus();};});}
+
+/* ---------- side panel: library, recent equations, projects ---------- */
+function renderSide(){$$('#sideTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.v===ui.side);b.onclick=()=>{ui.side=b.dataset.v;saveUi();renderSide();};});
+  const B=$('#sideBody');
+  if(ui.side==='lib'||ui.side==='recent'){const list=ui.side==='lib'?lib:eqHistory;
+    B.innerHTML=(ui.side==='lib'?`<button class="btn sm" id="libAdd">${ic('star',16)}${t('libSave')}</button><input class="lsearch" id="libQ" type="search" placeholder="${esc(t('search'))}" style="border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px 10px;font-size:16px">`:'')+
+      (list.length?list.map((e,i)=>`<div class="libw" data-w="${i}"><button class="libi" data-i2="${i}" title="${esc(e.tex)}"><canvas></canvas></button><button class="x" data-d="${i}" aria-label="${esc(t('remove'))}">${ic('x',14)}</button></div>`).join(''):`<p class="empty">${t('libEmpty')}</p>`);
+    B.querySelectorAll('[data-i2]').forEach(b=>{const e=list[+b.dataset.i2];thumb(b.querySelector('canvas'),e.tex,e.rtl,{fs:17,maxW:220,dig:e.dig,minW:200});
+      b.onclick=()=>{if(!!e.rtl!==eq.rtl)setDir(!!e.rtl,false);if(e.dig)eq.dig=e.dig;ed.focus();ed.insert(e.tex);};});
+    B.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{list.splice(+b.dataset.d,1);store.set(ui.side==='lib'?'hms-lib':'hms-eqhist',list);renderSide();});
+    if($('#libAdd'))$('#libAdd').onclick=()=>saveToLib();
+    if($('#libQ'))$('#libQ').oninput=e=>{const q=e.target.value.toLowerCase();B.querySelectorAll('.libw').forEach(w=>{const it=list[+w.dataset.w];w.classList.toggle('hidden',!!q&&!it.tex.toLowerCase().includes(q));});};}
+  else projectsPanel(B);}
+function saveToLib(){const c=need();if(!c)return;lib=[{...c}].concat(lib.filter(e=>!(e.tex===c.tex&&!!e.rtl===c.rtl))).slice(0,500);store.set('hms-lib',lib);toast(t('tSaved'));if(ui.side==='lib')renderSide();}
+function rememberEq(){const c=cur();if(!c.tex)return;eqHistory=[{...c}].concat(eqHistory.filter(e=>e.tex!==c.tex)).slice(0,60);store.set('hms-eqhist',eqHistory);}
+async function projectsPanel(B){const list=(await idb.all('projects')).sort((a,b)=>b.updated-a.updated);
+  B.innerHTML=`<div class="acts"><button class="btn sm" id="pNew">${ic('plus',16)}${t('projNew')}</button><button class="btn sm" id="pOpen">${ic('open',16)}${t('openProject')}</button></div>`+
+    (list.length?list.map(p=>`<div class="proj${p.id===projectId?' on':''}" data-p="${p.id}"><b data-open="${p.id}" title="${esc(p.name)}">${esc(p.name)}</b><small>${new Date(p.updated).toLocaleDateString(lang==='ar'?'ar-KW':'en-GB')}</small><button data-ren="${p.id}" title="${t('projRename')}">${ic('pencil',15)}</button><button data-dup="${p.id}" title="${t('projDup')}">${ic('copy',15)}</button><button data-del="${p.id}" title="${t('projDel')}">${ic('trash',15)}</button></div>`).join(''):`<p class="empty">${t('noProjects')}</p>`);
+  $('#pNew').onclick=()=>newProject();$('#pOpen').onclick=()=>$('#fileProj').click();
+  B.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openProject(b.dataset.open));
+  B.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>renameDialog(b.dataset.ren));
+  B.querySelectorAll('[data-dup]').forEach(b=>b.onclick=async()=>{const p=await idb.get('projects',b.dataset.dup);if(!p)return;await idb.put('projects',{...p,id:uid(),name:p.name+' ('+t('projDup')+')',updated:Date.now()});renderSide();});
+  B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmDialog(t('projDelQ'),async()=>{await idb.del('projects',b.dataset.del);if(projectId===b.dataset.del){projectId=null;store.set('hms-proj',null);}renderSide();}));}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const snapshot=()=>({eq:{...eq},ws:W.getWs()});
+function queueProjectSave(){saveState='pending';status();clearTimeout(saveTimer);saveTimer=setTimeout(saveProjectNow,800);}
+async function saveProjectNow(){if(!projectId){projectId=uid();store.set('hms-proj',projectId);}
+  const old=await idb.get('projects',projectId),name=old?old.name:(W.getWs().title||t('projUntitled'));
+  const ok=await idb.put('projects',{id:projectId,name,updated:Date.now(),...snapshot(),app:'hameed-math-studio',v:1});saveState=ok?'saved':'local';status();if(ui.side==='proj')renderSide();}
+async function newProject(){await saveProjectNow();projectId=uid();store.set('hms-proj',projectId);eq={...SAMPLE_EQ,fx:'',fq:''};W.setWs({...W.SAMPLE(),sample:false,items:[],title:''});
+  await idb.put('projects',{id:projectId,name:t('projUntitled'),updated:Date.now(),...snapshot()});ed.reset();refreshAll();renderSide();}
+async function openProject(id){await saveProjectNow();const p=await idb.get('projects',id);if(!p)return;loadSnapshot(p);projectId=id;store.set('hms-proj',id);renderSide();}
+function loadSnapshot(p){if(p.eq)eq=Object.assign({},SAMPLE_EQ,p.eq);if(p.ws&&Array.isArray(p.ws.items))W.setWs(p.ws);store.set('hms-eq',eq);ed.reset();refreshAll();}
+function exportProject(){saveFile((W.getWs().title||'project').replace(/[\\/:*?"<>|#&']/g,' ').trim()+'.hms.json',new Blob([JSON.stringify({app:'hameed-math-studio',v:1,...snapshot()},null,1)],{type:'application/json'}));}
+
+/* ---------- properties panel ---------- */
+function renderProps(light){const P=$('#sideR'),E=envAt(ed.fid==='fa'?eq.fa:eq.fx,ed.caret);
+  if(light&&P.dataset.env===String(!!E)){syncCode();return;}P.dataset.env=String(!!E);
+  const seg=(id,opts,val)=>`<span class="seg" id="${id}">${opts.map(([v,k])=>`<button data-v="${v}" class="${String(val)===String(v)?'on':''}">${t(k)}</button>`).join('')}</span>`;
+  P.innerHTML=`<h2 style="margin:0;font-size:15px;display:flex;gap:6px;align-items:center">${ic('settings',16)}${t('props')}</h2>
+  <div class="pcard"><h3>${t('direction')}</h3>${seg('pDir',[['1','dirAr'],['0','dirEn']],eq.rtl?'1':'0')}</div>
+  <div class="pcard"><h3>${t('digits')}</h3>${seg('pDig',[['h','digH'],['p','digP'],['w','digW']],eq.dig)}<label class="chk" style="min-height:30px"><input type="checkbox" id="pDigConv" checked><span style="font-size:12.5px">${t('convertDigits')}</span></label></div>
+  ${E?`<div class="pcard"><h3>${ic('grid3',15)}${t('matrixOps')}</h3><div class="acts">${['rowAbove','rowBelow','colBefore','colAfter','delRow','delCol'].map(o=>`<button class="btn sm" data-op="${o}">${t(o)}</button>`).join('')}</div></div>`:''}
+  <div class="pcard"><h3>${t('size')}</h3><select id="pPt" class="fld" style="border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px;font-size:15px">${[10,11,12,14,16,18,20,24,28,32,40,48].map(n=>`<option ${n===opt.pt?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="pcard"><h3>${t('color')}</h3><div class="swatches" id="pCol">${['#111111','#0f2347','#1d3fa8','#c62828','#1b7f3a','#7a4f01'].map(c=>`<button data-c="${c}" style="background:${c}" class="${c===opt.color?'on':''}" aria-label="${c}"></button>`).join('')}<input type="color" id="pColC" value="${opt.color}" style="width:34px;height:30px;border:0;background:none;padding:0"></div></div>
+  <div class="pcard"><h3>${t('bg')}</h3>${seg('pBg',[['clear','clearBg'],['white','white']],opt.bg)}</div>
+  <div class="pcard"><h3>${t('dpi')}</h3>${seg('pDpi',[[150,'d150'],[300,'d300'],[600,'d600']],opt.dpi)}</div>
+  <div class="pcard"><h3>${ic('code',15)}${t('code')}</h3><textarea class="tex" id="cfx" rows="3" spellcheck="false" aria-label="LaTeX">${esc(eq.fx)}</textarea><textarea class="tex" id="cfa" rows="2" spellcheck="false" aria-label="LaTeX answer" placeholder="${esc(t('fAns'))}">${esc(eq.fa)}</textarea></div>
+  <div class="pcard"><h3>${t('mathmlPrev')}</h3><div class="mmlprev" id="mml" dir="${eq.rtl?'rtl':'ltr'}"></div><p class="note">${t('mmlNote')}</p></div>`;
+  P.querySelectorAll('#pDir button').forEach(b=>b.onclick=()=>setDir(b.dataset.v==='1'));
+  P.querySelectorAll('#pDig button').forEach(b=>b.onclick=()=>setDig(b.dataset.v,$('#pDigConv').checked));
+  P.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const tex=ed.fid==='fa'?eq.fa:eq.fx,r=envOp(tex,ed.caret,b.dataset.op);if(r){ed.setValue(r.tex);ed.setCaret(r.caret);renderProps();}});
+  $('#pPt').onchange=e=>{opt.pt=+e.target.value;saveOpt();};
+  P.querySelectorAll('#pCol [data-c]').forEach(b=>b.onclick=()=>{opt.color=b.dataset.c;saveOpt();renderProps();ed.draw();});$('#pColC').oninput=e=>{opt.color=e.target.value;saveOpt();ed.draw();};
+  P.querySelectorAll('#pBg button').forEach(b=>b.onclick=()=>{opt.bg=b.dataset.v;saveOpt();renderProps();});
+  P.querySelectorAll('#pDpi button').forEach(b=>b.onclick=()=>{opt.dpi=+b.dataset.v;saveOpt();renderProps();});
+  const codeIn=(id,f)=>{$('#'+id).oninput=e=>{eq[f]=e.target.value;saveEq();ed.setField(f);ed.refresh();syncMML();};$('#'+id).onfocus=()=>{target='code';};};codeIn('cfx','fx');codeIn('cfa','fa');
+  syncMML();}
+function syncCode(){const a=$('#cfx'),b=$('#cfa');if(a&&document.activeElement!==a)a.value=eq.fx;if(b&&document.activeElement!==b)b.value=eq.fa;syncMML();}
+let mmlT;function syncMML(){clearTimeout(mmlT);mmlT=setTimeout(()=>{const m=$('#mml');if(!m)return;const c=cur();try{m.innerHTML=c.tex?toMathML(c.tex,{...c,display:false}):'';}catch(e){m.textContent='';}},200);}
+
+/* ---------- status bar ---------- */
+let lastCaret={c:0,n:0};
+function status(o){if(o)lastCaret=o;$('#status').innerHTML=`<span>${ic('sigma',13)}</span><span>${eq.rtl?t('dirAr'):t('dirEn')}</span><span class="hide-sm">${t('digits')}: ${eq.dig==='h'?'٠١٢':eq.dig==='p'?'۰۱۲':'012'}</span>
+  <span class="hide-sm">${t('caretAt')}: ${lastCaret.c}/${lastCaret.n}</span><span>${saveState==='saved'?t('saved'):saveState==='pending'?t('saving'):t('savedLocal')}</span>
+  <span class="sp"></span><button id="zOut" title="${t('zoomOut')}">−</button><input type="range" id="zR" min="50" max="250" step="10" value="${Math.round(ui.zoom*100)}" aria-label="${t('zoom')}"><button id="zIn" title="${t('zoomIn')}">+</button><span>${Math.round(ui.zoom*100)}٪</span>`;
+  $('#zR').oninput=e=>setZoom(+e.target.value/100);$('#zIn').onclick=()=>setZoom(ui.zoom+.1);$('#zOut').onclick=()=>setZoom(ui.zoom-.1);}
+function setZoom(z){ui.zoom=Math.max(.5,Math.min(2.5,Math.round(z*10)/10));saveUi();ed.draw();status();}
+
+/* ---------- panels, theme, full screen ---------- */
+const narrow=()=>innerWidth<=1100;
+function togglePanel(s){const app=$('#app');if(narrow()){app.classList.toggle('show'+s);app.classList.remove(s==='L'?'showR':'showL');}else{ui['show'+s]=!ui['show'+s];saveUi();applyPanels();}}
+function applyPanels(){const app=$('#app');app.classList.toggle('noL',!ui.showL);app.classList.toggle('noR',!ui.showR);setTimeout(()=>ed.draw(),30);}
+function applyTheme(){document.documentElement.dataset.theme=ui.theme;document.documentElement.style.setProperty('--gold',ui.accent);$('#themeBtn').innerHTML=ic(ui.theme==='dark'?'sun':'moon');
+  setFonts(null,`"${ui.arFont}","Amiri","Times New Roman",serif`);renderRibbon();}
+function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){toast(t('tFail'));}}
+
+/* ---------- worksheet bridge ---------- */
+function addOrUpdate(){const q=$('#fq').value.trim(),tex=eq.fx.trim(),ans=eq.fa.trim();if(!q&&!tex){toast(t('tWrite'));return;}rememberEq();
+  if(editId!=null){W.change(()=>{const it=W.getWs().items.find(i=>i.id===editId);if(it)Object.assign(it,{q,tex,ans,rtl:eq.rtl,dig:eq.dig});});toast(t('tUpd'));endEdit(true);}
+  else{W.change(()=>W.getWs().items.push({id:W.nextId(),q,tex,ans,rtl:eq.rtl,dig:eq.dig}));toast(t('tAdded'));clearFields();}}
+function editItem(it){editId=it.id;W.setEditId(it.id);eq.fq=it.q||'';eq.fx=it.tex||'';eq.fa=it.ans||'';eq.rtl=!!it.rtl;eq.dig=it.dig||(it.rtl?'h':'w');$('#fq').value=eq.fq;saveEq();ed.reset();setView('eq');refreshAll();ed.focus();}
+function endEdit(clear){editId=null;W.setEditId(null);if(clear)clearFields();setAddLabel();}
+function clearFields(){eq.fq='';eq.fx='';eq.fa='';$('#fq').value='';saveEq();ed.reset();syncCode();setAddLabel();}
+function setAddLabel(){$('#addBtn').innerHTML=ic(editId!=null?'check':'listPlus',17)+t(editId!=null?'updWs':'addWs');$('#cancelEdit').classList.toggle('hidden',editId==null);}
+function setView(v){ui.view=v;saveUi();$$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#eqView').classList.toggle('hidden',v!=='eq');$('#wsView').classList.toggle('hidden',v!=='ws');
+  if(v==='ws')W.renderWs();else ed.draw();}
+
+/* ---------- import and export ---------- */
+async function copyImage(){const c=need();if(!c)return;const p=eqPng(c,opt).then(r=>r.blob);
+  try{if(!window.ClipboardItem||!navigator.clipboard.write)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);toast(t('tCopied'));rememberEq();}catch(e){saveFile(fileBase()+'.png',await p);}}
+async function openEqFile(f){let d=null;if(/svg/.test(f.type)||/\.svg$/i.test(f.name))d=readSvg(await f.text());else d=await readPng(f);
+  if(!d||typeof d.tex!=='string'){toast(t('tNoEq'),3000);return;}eq.rtl=!!d.rtl;eq.dig=d.dig||(d.rtl?'h':'w');ed.setValue(d.tex);refreshAll();toast(t('tOpened'));}
+function importFormula(src){src=String(src).trim();try{if(src.startsWith('<')){const r=mathmlToLatex(src);eq.rtl=r.rtl;if(!r.rtl)eq.dig='w';ed.setValue(r.tex);}
+    else ed.setValue(src.replace(/^\$+|\$+$/g,'').replace(/^\\\[|\\\]$/g,'').trim());refreshAll();toast(t('tImported'));return true;}catch(e){toast(t('tBadInput'));return false;}}
+async function exportEqDocx(){const c=need();if(!c)return;toast(t('tDl'));const JSZip=(await import('jszip')).default,zip=new JSZip(),R=c.rtl;
+  const omml=toOMML(c.tex,{rtl:R,dig:c.dig,visual:true});let body=`<w:p><w:pPr>${R?'<w:bidi/>':''}<w:jc w:val="${R?'right':'left'}"/></w:pPr>${omml}</w:p>`;
+  if(eq.fa.trim())body+=`<w:p><w:pPr>${R?'<w:bidi/>':''}</w:pPr><w:r><w:rPr><w:b/>${R?'<w:rtl/>':''}</w:rPr><w:t xml:space="preserve">${esc(t('sol'))}</w:t></w:r></w:p><w:p><w:pPr>${R?'<w:bidi/>':''}<w:jc w:val="${R?'right':'left'}"/></w:pPr>${toOMML(eq.fa,{rtl:R,dig:c.dig,visual:true})}</w:p>`;
+  zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>${body}<w:sectPr>${R?'<w:bidi/>':''}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  saveFile(fileBase()+'.docx',await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));rememberEq();}
+
+/* ---------- dialogs ---------- */
+function dialog(html,wire){const O=$('#ov'),D=$('#dlg');D.innerHTML=html;O.classList.remove('hidden');apply(D);const close=()=>O.classList.add('hidden');
+  D.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);O.onclick=e=>{if(e.target===O)close();};wire&&wire(D,close);const f=D.querySelector('input,textarea,select,button');if(f)setTimeout(()=>f.focus(),30);}
+function confirmDialog(msg,yes){dialog(`<h3>${esc(msg)}</h3><div class="acts"><button class="btn dng" id="yes">${t('remove')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,(D,close)=>{D.querySelector('#yes').onclick=()=>{close();yes();};});}
+function renameDialog(id){idb.get('projects',id).then(p=>{if(!p)return;dialog(`<h3>${t('projRename')}</h3><label class="fld"><input id="rn" dir="auto" value="${esc(p.name)}"></label><div class="acts"><button class="btn pri" id="ok">${t('save')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,
+  (D,close)=>{D.querySelector('#ok').onclick=async()=>{p.name=D.querySelector('#rn').value.trim()||p.name;await idb.put('projects',p);close();renderSide();};});});}
+function importDialog(){dialog(`<h3>${t('importT')}</h3><textarea class="tex" id="imp" rows="7" placeholder="${esc(t('importPh'))}"></textarea><p class="note">${t('importNote')}</p>
+  <div class="acts"><button class="btn pri" id="go">${t('importBtn')}</button><button class="btn ghost" data-close>${t('close')}</button></div>`,(D,close)=>{D.querySelector('#go').onclick=()=>{if(importFormula(D.querySelector('#imp').value))close();};});}
+function matrixDialog(){let r=2,c=2;dialog(`<h3>${t('matrixT')}</h3><div class="mpick" id="mp">${Array.from({length:64},(_,i)=>`<span data-r="${Math.floor(i/8)+1}" data-c="${i%8+1}"></span>`).join('')}</div>
+  <div class="acts"><label class="fld" style="flex-direction:row;align-items:center;gap:6px">${t('rows')} <input id="mr" type="number" min="1" max="12" value="2" style="width:70px"></label><label class="fld" style="flex-direction:row;align-items:center;gap:6px">${t('cols')} <input id="mc" type="number" min="1" max="12" value="2" style="width:70px"></label>
+  <label class="fld" style="flex-direction:row;align-items:center;gap:6px">${t('mType')} <select id="mt" style="width:auto"><option value="pmatrix">( )</option><option value="bmatrix">[ ]</option><option value="vmatrix">| | ${t('det')}</option><option value="Bmatrix">{ }</option><option value="matrix">${t('noBrackets')}</option></select></label></div>
+  <div class="acts"><button class="btn pri" id="go">${t('insert')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,(D,close)=>{
+    const paint=()=>D.querySelectorAll('#mp span').forEach(s=>s.classList.toggle('on',+s.dataset.r<=r&&+s.dataset.c<=c));paint();
+    D.querySelectorAll('#mp span').forEach(s=>{s.onpointerenter=()=>{r=+s.dataset.r;c=+s.dataset.c;D.querySelector('#mr').value=r;D.querySelector('#mc').value=c;paint();};s.onclick=()=>D.querySelector('#go').click();});
+    D.querySelector('#mr').oninput=e=>{r=Math.max(1,Math.min(12,+e.target.value||1));paint();};D.querySelector('#mc').oninput=e=>{c=Math.max(1,Math.min(12,+e.target.value||1));paint();};
+    D.querySelector('#go').onclick=()=>{close();const tex=matrixTex(D.querySelector('#mt').value,r,c);insertTex(tex,null,'matrix');};});}
+function shortcutsDialog(){const rows=()=>shortcuts.map((s,i)=>`<tr><td><input data-a="${i}" value="${esc(s[0])}" dir="auto"></td><td><input data-b="${i}" value="${esc(s[1])}" dir="ltr"></td><td><button class="ib" data-del="${i}">${ic('trash',15)}</button></td></tr>`).join('');
+  dialog(`<h3>${t('scTitle')}</h3><p class="note">${t('scHint')}</p><table><thead><tr><th>${t('scTrigger')}</th><th>${t('scTex')}</th><th></th></tr></thead><tbody id="scb">${rows()}</tbody></table>
+  <div class="acts"><button class="btn" id="scAdd">${ic('plus',16)}${t('add')}</button><button class="btn" id="scReset">${t('scReset')}</button><button class="btn pri" id="scSave">${t('save')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,(D,close)=>{
+    let tmp=shortcuts.map(s=>[...s]);const draw=()=>{D.querySelector('#scb').innerHTML=tmp.map((s,i)=>`<tr><td><input data-a="${i}" value="${esc(s[0])}" dir="auto"></td><td><input data-b="${i}" value="${esc(s[1])}" dir="ltr"></td><td><button class="ib" data-del="${i}">${ic('trash',15)}</button></td></tr>`).join('');
+      D.querySelectorAll('[data-a]').forEach(x=>x.oninput=()=>{tmp[+x.dataset.a][0]=x.value;});D.querySelectorAll('[data-b]').forEach(x=>x.oninput=()=>{tmp[+x.dataset.b][1]=x.value;});D.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{tmp.splice(+x.dataset.del,1);draw();});};draw();
+    D.querySelector('#scAdd').onclick=()=>{tmp.push(['','']);draw();};D.querySelector('#scReset').onclick=()=>{tmp=DEFAULT_SHORTCUTS.map(s=>[...s]);draw();};
+    D.querySelector('#scSave').onclick=()=>{shortcuts=tmp.filter(s=>s[0].trim().length>=2&&s[1].trim());store.set('hms-shortcuts',shortcuts);close();};});}
+function keysDialog(){const L=[['Ctrl+Enter','addWs'],['/','kFrac'],['^','kPow'],['_','kSub'],['(','kParen'],['*','kTimes'],['Tab','kTab'],['↑ ↓','kVert'],['Shift + ← →','kSel'],['Enter','kLine'],['Ctrl+Z / Ctrl+Y','undo'],['Ctrl+A','selectAll'],['Ctrl+C / Ctrl+V','kClip'],['Ctrl+S','saveProject'],['Ctrl+= / Ctrl+-','zoom'],['F11','fullscreen']];
+  dialog(`<h3>${t('keysTitle')}</h3><table>${L.map(([k,v])=>`<tr><td><kbd style="font:13px ui-monospace,monospace">${k}</kbd></td><td>${t(v)}</td></tr>`).join('')}</table><div class="acts"><button class="btn" id="toSc">${t('scTitle')}</button><button class="btn ghost" data-close>${t('close')}</button></div>`,(D,close)=>{D.querySelector('#toSc').onclick=()=>{close();shortcutsDialog();};});}
+function settingsDialog(){const fonts=['Amiri','Noto Naskh Arabic','Scheherazade New','IBM Plex Sans Arabic'].concat(store.get('hms-userfonts',[]));
+  dialog(`<h3>${t('setTitle')}</h3>
+  <div class="pcard"><h3>${t('accent')}</h3><div class="swatches" id="acc">${['#c9a227','#d4a017','#b8860b','#2f80ed','#1b7f3a','#c0392b'].map(c=>`<button data-c="${c}" style="background:${c}" class="${c===ui.accent?'on':''}" aria-label="${c}"></button>`).join('')}<input type="color" id="accC" value="${ui.accent}" style="width:34px;height:30px;border:0;background:none;padding:0"></div></div>
+  <div class="pcard"><h3>${t('arFont')}</h3><select id="arF" class="fld" style="border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px;font-size:15px">${fonts.map(f=>`<option ${f===ui.arFont?'selected':''}>${esc(f)}</option>`).join('')}</select><button class="btn sm" id="impF">${ic('upload',16)}${t('importFont')}</button><p class="note">${t('fontNote')}</p></div>
+  <div class="pcard"><h3>${t('qat')}</h3><p class="note">${t('qatHint')}</p><div class="acts">${Object.keys(CMD).map(id=>`<label class="chk" style="min-height:30px;font-size:13px"><input type="checkbox" data-q="${id}" ${ui.qat.includes(id)?'checked':''}>${t(id)}</label>`).join('')}</div></div>
+  <div class="acts"><button class="btn pri" data-close>${t('ok')}</button></div>`,(D)=>{
+    D.querySelectorAll('#acc [data-c]').forEach(b=>b.onclick=()=>{ui.accent=b.dataset.c;saveUi();applyTheme();D.querySelectorAll('#acc [data-c]').forEach(x=>x.classList.toggle('on',x===b));});
+    D.querySelector('#accC').oninput=e=>{ui.accent=e.target.value;saveUi();applyTheme();};
+    D.querySelector('#arF').onchange=e=>{ui.arFont=e.target.value;saveUi();applyTheme();ed.draw();W.renderPages();};
+    D.querySelector('#impF').onclick=()=>$('#fileFont').click();
+    D.querySelectorAll('[data-q]').forEach(x=>x.onchange=()=>{ui.qat=Object.keys(CMD).filter(id=>D.querySelector(`[data-q="${id}"]`).checked);saveUi();renderMenus();apply($('#qat'));});});}
+function aboutDialog(){dialog(`<h3 style="display:flex;align-items:center;gap:10px"><span class="logo" style="width:44px;height:44px"></span>${t('app')}</h3><p style="margin:0">${t('aboutBody')}</p><p class="note">${t('by')} · v1.0 (${t('phase1')})</p>
+  <p style="margin:0"><b>${t('contact')}:</b> aboabd366@gmail.com</p><div class="acts"><button class="btn" id="cm">${t('copyMail')}</button><button class="btn ghost" data-close>${t('close')}</button></div>`,(D)=>{D.querySelector('#cm').onclick=()=>copyText('aboabd366@gmail.com',t('tMail'));});}
+async function loadUserFonts(){for(const f of await idb.all('fonts')){try{const ff=new FontFace(f.name,f.data);await ff.load();document.fonts.add(ff);}catch(e){}}}
+
+/* ---------- refresh everything after language / direction / project changes ---------- */
+function syncWhich(){const w=$('#which');const s=ed.fid==='fa'?t('ansHint'):'';w.textContent=s;w.classList.toggle('hidden',!s);}
+function refreshAll(){syncWhich();apply();renderMenus();renderRibbon();renderKb();renderSide();renderProps();setAddLabel();status();
+  $$('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===lang));$$('#fSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===ed.fid));
+  $('#fq').value=eq.fq||'';['tglL','tglR','focusBtn','fullBtn','vUndo','vRedo','kbBtn'].forEach(id=>{const m={tglL:'panelL',tglR:'panelR',focusBtn:'focus',fullBtn:'max',vUndo:'undo',vRedo:'redo',kbBtn:'keyboard'};$('#'+id).innerHTML=ic(m[id]);});
+  $('#kbBtn').classList.toggle('on',ui.kb);ed.draw();if(ui.view==='ws')W.renderWs();}
+
+/* ---------- start ---------- */
+$('#wsView').innerHTML=WS_HTML;
+W.initWorksheet({toast,saveFile,editItem,endEdit:()=>endEdit(false),onWsChange:()=>queueProjectSave()});W.wireWorksheet();
+ed.wire();
+$$('#langSeg button').forEach(b=>b.onclick=()=>{setLang(b.dataset.v);refreshAll();});
+$('#themeBtn').onclick=()=>run('theme');
+$$('#viewSeg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$$('#fSeg button').forEach(b=>b.onclick=()=>{ed.setField(b.dataset.v);syncWhich();$$('#fSeg button').forEach(x=>x.classList.toggle('on',x===b));ed.focus();renderProps();});
+$('#tglL').onclick=()=>togglePanel('L');$('#tglR').onclick=()=>togglePanel('R');$('#focusBtn').onclick=()=>run('focusMode');$('#fullBtn').onclick=()=>run('fullscreen');
+$('#vUndo').onclick=()=>ed.undo();$('#vRedo').onclick=()=>ed.redo();$('#kbBtn').onclick=()=>run('toggleKb');
+$('#fq').addEventListener('focus',()=>{target='fq';});$('#fq').addEventListener('input',e=>{eq.fq=e.target.value;saveEq();});
+$('#addBtn').onclick=addOrUpdate;$('#cancelEdit').onclick=()=>endEdit(true);$('#clearBtn').onclick=clearFields;
+$('#fileEq').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openEqFile(f);};
+$('#fileProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.type==='equation'&&d.tex!=null){eq.rtl=!!d.rtl;eq.dig=d.dig||'h';ed.setValue(d.tex);refreshAll();return;}
+  if(!d.eq&&!d.ws)throw 0;projectId=uid();store.set('hms-proj',projectId);loadSnapshot(d);await saveProjectNow();toast(t('tOpened'));}catch(x){toast(t('tBadInput'));}};
+$('#fileFont').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const name=f.name.replace(/\.[^.]+$/,''),data=await f.arrayBuffer(),ff=new FontFace(name,data);await ff.load();document.fonts.add(ff);
+  await idb.put('fonts',{name,data});const uf=store.get('hms-userfonts',[]);if(!uf.includes(name))store.set('hms-userfonts',uf.concat(name));ui.arFont=name;saveUi();applyTheme();ed.draw();toast(t('fontAdded')+': '+name);settingsDialog();}catch(x){toast(t('tFail'));}};
+document.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;if(e.key==='F11'){e.preventDefault();toggleFull();return;}if(!mod)return;const k=e.key.toLowerCase();
+  if(k==='s'){e.preventDefault();exportProject();}else if(k==='='||k==='+'){e.preventDefault();setZoom(ui.zoom+.1);}else if(k==='-'){e.preventDefault();setZoom(ui.zoom-.1);}else if(k==='0'){e.preventDefault();setZoom(1);}
+  else if(document.activeElement===document.body&&ui.view==='ws'&&(k==='z'||k==='y')){e.preventDefault();k==='z'?W.wsUndo():W.wsRedo();}});
+const ro=new ResizeObserver(()=>{clearTimeout(ro.t);ro.t=setTimeout(()=>{ed.draw();if(ui.view==='ws')W.renderPages();},100);});ro.observe($('#sheet'));ro.observe($('#center'));
+applyTheme();applyPanels();setView(ui.view);refreshAll();ed.reset();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ed.draw();renderRibbon();renderKb();if(ui.view==='ws')W.renderPages();});
+loadUserFonts().then(()=>ed.draw());
+if(!projectId)saveProjectNow();
+// offline support where the page is served on its own (GitHub Pages), not inside a sandboxed viewer
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
+window.__hms={ed,eq:()=>eq,W,run};

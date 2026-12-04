@@ -1,2 +1,57 @@
-# HameedMathStudio
-محرر المعادلات الاحترافي
+# Hameed Math Studio Pro
+
+<p align="center"><img src="public/icons/icon-192.png" width="96" alt="HM"></p>
+
+**العربية** · [English](#english)
+
+استوديو رياضيات عربي وإنجليزي يعمل في المتصفح ويُثبَّت كتطبيق (PWA)، أُعدّ لصالح الأستاذ **حميد خلف العجة**.
+هذا الإصدار هو **المرحلة الأولى**: الهوية والواجهة ومحرر المعادلات ثنائي اللغة، مع ورقة العمل والتصدير من الإصدار السابق.
+
+## ما يعمل الآن
+- **محرر معادلات بصري (WYSIWYG):** تكتب على المعادلة مباشرة بمؤشر يومض وخانات فارغة منقّطة، دون معرفة LaTeX.
+  `/` كسر يأخذ ما قبله بسطاً · `^` أس · `_` سفلي · `(` أقواس ممتدة · الأسهم و↑↓ بين البسط والمقام وصفوف المصفوفة · Tab للخانة التالية · Shift+الأسهم للتحديد ثم قالب يحيط به · Enter سطر جديد.
+- **قواعد الرياضيات العربية ببنية رياضية حقيقية** لا بعكس النص: الأس أعلى يسار الأساس، الجذر معكوس، الأقواس معكوسة، الجزء الصحيح للعدد الكسري يسار الكسر، إشارة السالب ملاصقة للعدد، علامة الدرجة مرفوعة، أعمدة المصفوفة من اليمين، الفاصلة العربية «،»، والأرقام الهندية أو المشرقية أو العربية مع التحويل التلقائي.
+- **اتجاه مستقل لكل معادلة** (عربية/لاتينية) وتحويل تلقائي للمتغيرات (س↔x) والأرقام.
+- **شريط Ribbon** مصنّف: أساسيات، الجبر والمجموعات، التفاضل والتكامل، المثلثات والهندسة، الرموز والقوانين، تصدير — أزراره تعرض الرمز نفسه، وكل زر يفتح معرضاً بأنواعه (أنواع الكسور، الأقواس، المصفوفات…).
+- **المصفوفات والمحددات بأي حجم** مع إضافة/حذف الصفوف والأعمدة، **الأنظمة والدوال متعددة التعريف**، النهايات، المشتقات، التكاملات المحددة والثنائية والثلاثية والخطية، المجاميع والضرب المتتابع، المتجهات، الفترات، المجموعات والمنطق، الدوال المثلثية بالعربية والإنجليزية.
+- **لوحة مفاتيح رياضية** للمس والآيباد: أرقام هندية وعربية، حروف عربية ولاتينية ويونانية، رموز، قوالب، الأخيرة، المفضلة، **بحث بالعربية والإنجليزية**، **اقتراحات أثناء الكتابة**، و**اختصارات قابلة للتخصيص** (مثل `sqrt` أو `جذر` ثم مسافة).
+- **قوائم علوية، شريط وصول سريع قابل للتخصيص، لوحة جانبية (معادلاتي، الأخيرة، المشروعات)، لوحة خصائص، شريط حالة، تكبير وتصغير، وضع التركيز وملء الشاشة، إخفاء اللوحات، الوضع الداكن، تخصيص لون الواجهة، اختيار خط المعادلات العربي واستيراد خط من الجهاز.**
+- **الاستيراد:** LaTeX، MathML، صور PNG وSVG المصدّرة من التطبيق (تحمل المعادلة داخلها)، ملفات المشروع JSON، وWord/PDF إلى ورقة العمل.
+- **التصدير:** PNG شفاف (١٥٠/٣٠٠/٦٠٠ نقطة في البوصة)، JPG، SVG متجه، LaTeX، MathML، HTML، JSON، و**Word بمعادلات OMML قابلة للتحرير**، ونسخ MathML يلصقه Word معادلة.
+- **ورقة العمل والاختبارات** (من الإصدار السابق): نماذج أ–د بترتيب مختلف، نسخة الطالب ونسخة المعلم، رسم حر، صور، استيراد Word وPDF، قوالب، PDF وWord.
+- **المشروعات:** حفظ تلقائي في المتصفح (IndexedDB)، فتح وإعادة تسمية ونسخ وحذف، وتصدير المشروع ملفاً.
+- **العمل دون إنترنت** بعد أول زيارة على GitHub Pages (Service Worker).
+
+## ملاحظة عن Word والرياضيات العربية
+يرسم Word المعادلات من اليسار إلى اليمين. لذلك تُصدَّر المعادلة العربية القابلة للتحرير **بترتيب بصري** (الأس قبل الأساس عبر `m:sPre`، والأقواس معكوسة) لتبدو صحيحة وتبقى قابلة للتحرير، لكن Word لا يعكس شكل الجذر. يمكن بدلاً من ذلك اختيار «صورة مطابقة» من إعدادات ورقة العمل.
+
+## التشغيل والبناء
+```bash
+npm ci
+npm run dev            # خادم التطوير
+npm test               # اختبارات الوحدة (المحرك، المصفوفات، MathML، OMML)
+npm run build          # dist/ للنشر على GitHub Pages
+npm run build:single   # ملف HTML واحد مستقل في dist-single/
+python3 tests/e2e_playwright.py   # اختبار شامل للواجهة (يحتاج Playwright وChrome)
+```
+**النشر:** في إعدادات المستودع ← Pages ← Source اختر **GitHub Actions**؛ ثم ينشر كل دفع إلى `main` التطبيق تلقائياً.
+
+راجع [REPORT.md](REPORT.md) لمصفوفة المقارنة بالتطبيق المرجعي وحالة كل وظيفة.
+
+---
+## English
+An Arabic and English math studio that runs in the browser and installs as a PWA, built for **Mr. Hameed Khalaf Al-Ajja**. This is **phase 1**: identity, interface and the bilingual equation editor, plus the worksheet and exports from the previous version.
+
+**Highlights:** a true WYSIWYG equation editor (type on the rendered equation; `/` `^` `_` `(` shortcuts, arrows, Tab, Shift-select and wrap); real right-to-left Arabic math layout from the structure, not text reversal (exponent top-left, mirrored radical and brackets, mixed-number whole part on the left, raised degree, RTL matrix columns, Arabic comma, Hindi/Eastern/Western digits with conversion); per-equation direction; office-style shell with ribbon galleries that show the symbols themselves, quick-access toolbar, library/projects side panel, properties panel, status bar, zoom, focus and full-screen modes, dark mode, accent colour and custom fonts; a touch math keyboard with search, recents, favourites, live suggestions and editable typing shortcuts; matrices of any size with row/column tools, systems and piecewise functions, limits, derivatives, integrals, sums, vectors, sets, logic and trig in Arabic and English.
+
+**Import:** LaTeX, MathML, the app's own PNG/SVG (they carry the formula), project JSON, Word/PDF into the worksheet. **Export:** transparent PNG (150/300/600 dpi), JPG, vector SVG, LaTeX, MathML, HTML, JSON and **Word with editable OMML equations**; copy MathML to paste into Word as an equation.
+
+```bash
+npm ci && npm run dev      # develop
+npm test                   # unit tests
+npm run build              # GitHub Pages build (dist/)
+npm run build:single       # single self-contained HTML (dist-single/)
+```
+Enable Pages with **Settings → Pages → Source: GitHub Actions**. See [REPORT.md](REPORT.md) for the feature matrix and status.
+
+Libraries: [Lucide](https://lucide.dev) icons (ISC), [JSZip](https://stuk.github.io/jszip/) (MIT), [jsPDF](https://github.com/parallax/jsPDF) (MIT), [PDF.js](https://mozilla.github.io/pdf.js/) (Apache-2.0), [Vite](https://vitejs.dev) (MIT). Fonts from Google Fonts under the SIL Open Font License (Amiri, IBM Plex Sans Arabic, Noto Naskh Arabic, Scheherazade New).

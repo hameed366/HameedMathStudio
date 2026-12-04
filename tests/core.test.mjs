@@ -1,0 +1,27 @@
+// Unit tests for the formula core: node --test tests/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+const dom=new JSDOM('');globalThis.DOMParser=dom.window.DOMParser;
+const {mParse,mathLayout,MED}=await import('../src/core/engine.js');
+const X=await import('../src/core/tex-tools.js');
+const {toMathML,mathmlToLatex}=await import('../src/core/mathml.js');
+const {toOMML}=await import('../src/core/omml.js');
+const ctx={font:'',measureText:t=>({width:t.length*10}),fillText(){},fillRect(){},strokeRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},quadraticCurveTo(){},bezierCurveTo(){},arc(){},fill(){},save(){},restore(){},setLineDash(){}};
+const find=(n,t)=>{if(!n||typeof n!=='object')return null;if(n.t===t)return n;for(const v of Object.values(n)){const r=Array.isArray(v)?v.map(x=>find(x,t)).find(Boolean):find(v,t);if(r)return r;}return null;};
+test('fraction, root and power parse',()=>{const p=mParse('\\frac{١}{٢}+\\sqrt[٣]{س}^{٢}');assert.ok(find(p,'frac'));assert.ok(find(p,'sqrt').idx);});
+test('matrix environment becomes a grid inside brackets',()=>{const p=mParse('\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}');const d=find(p,'delim');assert.equal(d.l,'(');assert.equal(d.c.rows.length,2);assert.equal(d.c.rows[0].length,2);});
+test('cases is a left brace with start-aligned cells',()=>{const d=find(mParse('\\begin{cases}a&b\\\\c&d\\end{cases}'),'delim');assert.equal(d.l,'{');assert.equal(d.r,'.');assert.ok(d.c.start);});
+test('line break splits only outside environments',()=>{assert.equal(mParse('a\\\\b').t,'lines');assert.notEqual(mParse('\\begin{matrix}a\\\\b\\end{matrix}').t,'lines');});
+test('unary minus is marked',()=>{const p=mParse('−٣ + (−٥)');const ops=p.c.filter(k=>k.t==='op');assert.equal(ops[0].u,1);assert.equal(ops[1].u,undefined);});
+test('Arabic layout puts the exponent on the left of its base',()=>{const pos=[];const c2={...ctx,fillText(t,x){pos.push([t,x]);}};MED.dig='h';mathLayout('٣^{٢}',30,c2,true).draw(0,40);const base=pos.find(p=>p[0]==='٣'),exp=pos.find(p=>p[0]==='٢');assert.ok(exp[1]<base[1]);});
+test('Latin layout puts the exponent on the right',()=>{const pos=[];const c2={...ctx,fillText(t,x){pos.push([t,x]);}};mathLayout('3^{2}',30,c2,false).draw(0,40);assert.ok(pos.find(p=>p[0]==='2')[1]>pos.find(p=>p[0]==='3')[1]);});
+test('Hindi digits in Arabic mode, Western on request',()=>{const pos=[];const c2={...ctx,fillText(t){pos.push(t);}};MED.dig='h';mathLayout('12',30,c2,true).draw(0,40);assert.equal(pos[0],'١٢');pos.length=0;MED.dig='w';mathLayout('١٢',30,c2,true).draw(0,40);assert.equal(pos[0],'12');MED.dig='h';});
+test('cursor stops skip argument braces',()=>{const s='\\frac{a}{b}';const st=X.stops(s);assert.ok(!st.includes(5));assert.ok(st.includes(6));assert.ok(!st.includes(8));});
+test('matrix row and column operations',()=>{const s='\\begin{pmatrix}1 & 2 \\\\ 3 & 4\\end{pmatrix}';const p=s.indexOf('2');const a=X.envOp(s,p,'colAfter');assert.equal(a.cols,3);const b=X.envOp(s,p,'rowBelow');assert.equal(b.rows,3);const c=X.envOp(s,p,'delCol');assert.equal(c.cols,1);});
+test('digit conversion leaves commands alone',()=>{assert.equal(X.convertDigits('\\frac{12}{3}','h'),'\\frac{١٢}{٣}');assert.equal(X.convertDigits('\\sqrt[٣]{٨}','w'),'\\sqrt[3]{8}');});
+test('MathML export carries direction and round-trips',()=>{const m=toMathML('\\frac{س}{٢}+\\sqrt{٤}',{rtl:true});assert.match(m,/dir="rtl"/);const r=mathmlToLatex(m);assert.equal(r.rtl,true);assert.match(r.tex,/\\frac\{س\}\{٢\}/);assert.match(r.tex,/\\sqrt\{٤\}/);});
+test('OMML is well-formed and uses Word structures',()=>{const o=toOMML('\\frac{1}{2}+x^{2}+\\sqrt[3]{8}+\\sum_{n=1}^{5}n+\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}',{rtl:false});
+  const doc=new DOMParser().parseFromString(`<r xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${o}</r>`,'application/xml');
+  assert.equal(doc.getElementsByTagName('parsererror').length,0);for(const tag of ['m:f','m:sSup','m:rad','m:nary','m:m','m:d'])assert.ok(o.includes('<'+tag+'>')||o.includes('<'+tag+' '),tag);});
+test('Arabic OMML in visual order puts the exponent before the base',()=>{const o=toOMML('٣^{٢}',{rtl:true});assert.ok(o.includes('<m:sPre>'));assert.ok(!o.includes('<m:sSup>'));});
