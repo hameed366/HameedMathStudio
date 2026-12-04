@@ -8,8 +8,8 @@ OUT=os.path.join(ROOT,'tests','out');os.makedirs(OUT,exist_ok=True)
 CHROME=os.environ.get('CHROME','/usr/bin/google-chrome')
 results=[]
 def ok(name,cond,info=''):results.append((name,bool(cond),info));print(('PASS ' if cond else 'FAIL ')+name+(' — '+str(info) if info else ''))
-async def dl(pg,click):
-    async with pg.expect_download(timeout=20000) as d: await click()
+async def dl(pg,click,timeout=20000):
+    async with pg.expect_download(timeout=timeout) as d: await click()
     v=await d.value;path=os.path.join(OUT,v.suggested_filename);await v.save_as(path);return path
 async def main():
     async with async_playwright() as p:
@@ -229,6 +229,33 @@ async def main():
         await pg.click('#stChart [data-v=count]');await pg.fill('#stN','10');await pg.fill('#stR','3');await pg.wait_for_timeout(300)
         ok('combinations 10C3 = 120',await pg.evaluate("window.__hms.SL.info().steps.some(s=>s.res.endsWith('= 120'))"))
         await pg.click('#stDoc');await pg.wait_for_timeout(500);ok('chart into the document',await pg.locator('#docBody img[data-lab=stats]').count()==1)
+        await pg.evaluate("window.__hms.setView('eq')")
+        # test studio
+        await pg.evaluate("window.__hms.setView('exam')");await pg.wait_for_timeout(600)
+        ok('test studio opens',await pg.is_visible('#spBank'))
+        await pg.click('#qSamples');await pg.wait_for_timeout(600);ok('example questions in the bank',await pg.locator('.qcard').count()==6)
+        for i in range(6):
+            await pg.locator('[data-add]').first.click();await pg.wait_for_timeout(120)
+        ok('questions grouped into sections by type',await pg.locator('.xsec').count()==5)
+        await pg.wait_for_timeout(900);ok('exam pages previewed',await pg.locator('#stPages .ppage').count()>=1)
+        txt=await pg.inner_text('#stPages');ok('Arabic exam wording',('السؤال الأول' in txt) and ('اختر الإجابة الصحيحة' in txt) and ('انتهت الأسئلة' in txt),txt[:80])
+        await pg.click('#xVers [data-v="3"]');await pg.wait_for_timeout(300)
+        await pg.click('#sxCopy [data-v=teacher]');await pg.wait_for_timeout(900);t2=await pg.inner_text('#stPages')
+        ok('solved copy: law before the solution',('القانون' in t2) and t2.index('القانون')<t2.index('الحل:'),'')
+        await pg.click('#sxCopy [data-v=key]');await pg.wait_for_timeout(900);ok('answer key table',await pg.locator('#stPages table.dt').count()>=1)
+        await pg.click('#sxCopy [data-v=spec]');await pg.wait_for_timeout(900);t3=await pg.inner_text('#stPages');ok('specification table with 100%','جدول المواصفات' in t3 and '١٠٠٪' in t3)
+        await pg.click('#sxCopy [data-v=student]');await pg.wait_for_timeout(500)
+        p=await dl(pg,lambda:pg.click('#sxWord'));z=zipfile.ZipFile(p);x=z.read('word/document.xml').decode('utf8')
+        ok('exam to Word with editable equations','<m:oMath' in x,'')
+        p=await dl(pg,lambda:pg.click('#sxPdf'),timeout=60000);ok('exam to PDF',open(p,'rb').read(4)==b'%PDF')
+        used=await pg.evaluate("window.__hms.SX.getBank().filter(q=>q.used.length).length");ok('exported questions marked as used',used==6,used)
+        await pg.click('#sxDoc');await pg.wait_for_timeout(600);ok('exam added to the document',await pg.locator('#docBody .sq').count()>=6)
+        await pg.evaluate("window.__hms.setView('exam')");await pg.wait_for_timeout(300)
+        csv=os.path.join(OUT,'bank.csv');open(csv,'w',encoding='utf8').write('النوع,الوحدة,الدرس,المستوى,الدرجة,السؤال,أ,ب,ج,د,الإجابة\nاختيار,الوحدة ٢,الدرس ١,فهم,٢,"ناتج ٥ × ٤",٩,٢٠,١,٤٥,ب\nصح وخطأ,الوحدة ٢,الدرس ٢,معرفة,١,الصفر عدد زوجي,,,,,صح\n')
+        await pg.set_input_files('#bankFile',csv);await pg.wait_for_timeout(500);ok('import shows questions for review first',await pg.locator('.impq').count()==2)
+        await pg.click('.sdfoot .btn.pri');await pg.wait_for_timeout(500);ok('imported into the bank',await pg.locator('.qcard').count()==8)
+        await pg.click('#xAuto');await pg.wait_for_timeout(300);await pg.select_option('[data-k=unit]','الوحدة ٢');await pg.fill('[data-k=count]','5');await pg.click('.sdfoot .btn.pri');await pg.wait_for_timeout(600)
+        ex=await pg.evaluate("window.__hms.SX.getExam().sections.flatMap(s=>s.qids).length");ok('auto-pick takes only what the bank has (2 of 5)',ex==2,ex)
         await pg.evaluate("window.__hms.setView('eq')")
         # library, projects
         await pg.click('#sheet');await pg.keyboard.type('7')

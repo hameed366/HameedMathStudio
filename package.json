@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/core.test.mjs tests/math.test.mjs tests/stats.test.mjs tests/solids.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/math.test.mjs tests/stats.test.mjs tests/solids.test.mjs tests/studio.test.mjs",
     "dev": "vite",
     "build": "vite build",
     "build:single": "vite build --mode single",

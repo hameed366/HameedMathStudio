@@ -18,6 +18,7 @@ import * as GEO from './lab/geo.js';
 import * as PL from './lab/plot.js';
 import * as SO from './lab/solids.js';
 import * as SL from './lab/statlab.js';
+import * as SX from './studio/studio.js';
 import {STR2} from './strings2.js';
 addStrings(STR2);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -78,7 +79,7 @@ const CMD={
   exHtml:{ic:'text',run:()=>{const c=need();if(c)saveFile(fileBase()+'.html',new Blob([`<!DOCTYPE html><html lang="${c.rtl?'ar':'en'}" dir="${c.rtl?'rtl':'ltr'}"><meta charset="utf-8"><title>Equation</title><body style="font-size:28px">${toMathML(c.tex,c)}${eqSvg(c,{...opt,pt:20})}</body></html>`],{type:'text/html'}));}},
   exJson:{ic:'fileDown',run:()=>{const c=need();if(c)saveFile(fileBase()+'.json',new Blob([JSON.stringify({app:'hameed-math-studio',type:'equation',...c,answer:eq.fa,question:eq.fq},null,1)],{type:'application/json'}));}},
   addWs:{ic:'listPlus',sc:'Ctrl+Enter',run:()=>addOrUpdate()},
-  openGeo:{ic:'pen',run:()=>setView('geo')},openPlot:{ic:'func',run:()=>setView('plot')},openSolid:{ic:'cube',run:()=>setView('solid')},openStats:{ic:'chart',run:()=>setView('stats')},plotFromEq:{ic:'func',run:()=>{const c=need();if(c){setView('plot');PL.addFromTex(c.tex);}}},
+  openGeo:{ic:'pen',run:()=>setView('geo')},openPlot:{ic:'func',run:()=>setView('plot')},openSolid:{ic:'cube',run:()=>setView('solid')},openStats:{ic:'chart',run:()=>setView('stats')},openExam:{ic:'sheet',run:()=>setView('exam')},plotFromEq:{ic:'func',run:()=>{const c=need();if(c){setView('plot');PL.addFromTex(c.tex);}}},
   docPreview:{ic:'book',run:()=>{setView('doc');D.openPreview();}},docPdf:{ic:'fileDown',run:()=>docPdf()},docDocx:{ic:'text',run:()=>docDocx()},docPrint:{ic:'printer',run:()=>docPrint()},
   docImport:{ic:'fileIn',run:()=>$('#fileDocx').click()},docHtml:{ic:'code',run:()=>docHtml()},pageSetup:{ic:'settings',run:()=>pageSetupDialog()},find:{ic:'search',sc:'Ctrl+F',run:()=>findDialog()},
   docEqInline:{ic:'sigma',run:()=>startDocEq()},docTable:{ic:'grid3',run:()=>tableDialog()},docImage:{ic:'image',run:()=>$('#fileDocImg').click()},docDraw:{ic:'pen',run:()=>D.insertDrawing()},libSave:{ic:'star',run:()=>saveToLib()},
@@ -87,7 +88,7 @@ const CMD={
 const MENUS=[['mFile',['newProject','openProject','saveProject','-','importLatex','importImg','docImport','-','docPreview','docPrint','docPdf','docDocx','docHtml','pageSetup','-','exPng','exJpg','exSvg','exDocx','exTex','exMathML','exHtml','exJson']],
   ['mEdit',['undo','redo','-','copyImg','copyTex','copyMathML','paste','-','selectAll','clearEq','find','-','libSave']],
   ['mView',['zoomIn','zoomOut','zoomReset','-','fullscreen','focusMode','toggleLeft','toggleRight','toggleKb','-','theme']],
-  ['mInsert',['docEqInline','docTable','docImage','docDraw','-','openGeo','openPlot','openSolid','openStats','plotFromEq','-','customMatrix','addWs','-','dirAr','dirEn','digH','digP','digW']],
+  ['mInsert',['docEqInline','docTable','docImage','docDraw','-','openGeo','openPlot','openSolid','openStats','openExam','plotFromEq','-','customMatrix','addWs','-','dirAr','dirEn','digH','digP','digW']],
   ['mTools',['settings','shortcuts','keysHelp']],['mHelp',['keysHelp','about']]];
 function run(id){const c=CMD[id];if(c)c.run();}
 function popMenu(anchor,items){const p=$('#pop');p.innerHTML=items.map(id=>id==='-'?'<hr>':`<button data-c="${id}">${ic(CMD[id].ic,16)}<span>${t(id)}</span>${CMD[id].sc?`<kbd>${CMD[id].sc}</kbd>`:''}</button>`).join('');
@@ -217,7 +218,7 @@ async function projectsPanel(B){const list=(await idb.all('projects')).sort((a,b
   B.querySelectorAll('[data-dup]').forEach(b=>b.onclick=async()=>{const p=await idb.get('projects',b.dataset.dup);if(!p)return;await idb.put('projects',{...p,id:uid(),name:p.name+' ('+t('projDup')+')',updated:Date.now()});renderSide();});
   B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmDialog(t('projDelQ'),async()=>{await idb.del('projects',b.dataset.del);if(projectId===b.dataset.del){projectId=null;store.set('hms-proj',null);}renderSide();}));}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const snapshot=()=>({eq:{...eq},ws:W.getWs(),doc:D.getDoc(),geo:GEO.getGeo(),plot:PL.getPlot(),solid:SO.getSolids(),stats:SL.getStats()});
+const snapshot=()=>({eq:{...eq},ws:W.getWs(),doc:D.getDoc(),geo:GEO.getGeo(),plot:PL.getPlot(),solid:SO.getSolids(),stats:SL.getStats(),exam:SX.getExam()});
 function queueProjectSave(){saveState='pending';status();clearTimeout(saveTimer);saveTimer=setTimeout(saveProjectNow,800);}
 async function saveProjectNow(){if(!projectId){projectId=uid();store.set('hms-proj',projectId);}
   const old=await idb.get('projects',projectId),name=old?old.name:(W.getWs().title||t('projUntitled'));
@@ -225,11 +226,11 @@ async function saveProjectNow(){if(!projectId){projectId=uid();store.set('hms-pr
 async function newProject(){await saveProjectNow();projectId=uid();store.set('hms-proj',projectId);eq={...SAMPLE_EQ,fx:'',fq:''};W.setWs({...W.SAMPLE(),sample:false,items:[],title:''});D.setDoc({html:'<p><br></p>'});
   await idb.put('projects',{id:projectId,name:t('projUntitled'),updated:Date.now(),...snapshot()});ed.reset();refreshAll();renderSide();}
 async function openProject(id){await saveProjectNow();const p=await idb.get('projects',id);if(!p)return;loadSnapshot(p);projectId=id;store.set('hms-proj',id);renderSide();}
-function loadSnapshot(p){if(p.eq)eq=Object.assign({},SAMPLE_EQ,p.eq);if(p.ws&&Array.isArray(p.ws.items))W.setWs(p.ws);D.setDoc(p.doc||{html:'<p><br></p>'});if(p.geo)GEO.setGeo(p.geo);if(p.plot)PL.setPlot(p.plot);if(p.solid)SO.setSolids(p.solid);if(p.stats)SL.setStats(p.stats);store.set('hms-eq',eq);ed.reset();refreshAll();}
+function loadSnapshot(p){if(p.eq)eq=Object.assign({},SAMPLE_EQ,p.eq);if(p.ws&&Array.isArray(p.ws.items))W.setWs(p.ws);D.setDoc(p.doc||{html:'<p><br></p>'});if(p.geo)GEO.setGeo(p.geo);if(p.plot)PL.setPlot(p.plot);if(p.solid)SO.setSolids(p.solid);if(p.stats)SL.setStats(p.stats);if(p.exam)SX.setExam(p.exam);store.set('hms-eq',eq);ed.reset();refreshAll();}
 function exportProject(){saveFile((W.getWs().title||'project').replace(/[\\/:*?"<>|#&']/g,' ').trim()+'.hms.json',new Blob([JSON.stringify({app:'hameed-math-studio',v:1,...snapshot()},null,1)],{type:'application/json'}));}
 
 /* ---------- properties panel ---------- */
-function renderProps(light){if(ui.view==='doc'){if(!light)renderDocProps();return;}if(ui.view==='geo'){renderGeoProps();return;}if(ui.view==='plot'){renderPlotProps();return;}if(ui.view==='solid'||ui.view==='stats'){renderLabProps(ui.view);return;}const P=$('#sideR'),E=envAt(ed.fid==='fa'?eq.fa:eq.fx,ed.caret);
+function renderProps(light){if(ui.view==='doc'){if(!light)renderDocProps();return;}if(ui.view==='geo'){renderGeoProps();return;}if(ui.view==='plot'){renderPlotProps();return;}if(ui.view==='solid'||ui.view==='stats'||ui.view==='exam'){renderLabProps(ui.view);return;}const P=$('#sideR'),E=envAt(ed.fid==='fa'?eq.fa:eq.fx,ed.caret);
   if(light&&P.dataset.env===String(!!E)){syncCode();return;}P.dataset.env=String(!!E);
   const seg=(id,opts,val)=>`<span class="seg" id="${id}">${opts.map(([v,k])=>`<button data-v="${v}" class="${String(val)===String(v)?'on':''}">${t(k)}</button>`).join('')}</span>`;
   P.innerHTML=`<h2 style="margin:0;font-size:15px;display:flex;gap:6px;align-items:center">${ic('settings',16)}${t('props')}</h2>
@@ -312,7 +313,7 @@ function labToWs(kind){const L=LABS[kind]()[0],c=L.toCanvas(2);W.change(()=>W.ge
 function editLab(img){let st=null;try{st=JSON.parse(img.dataset.state);}catch(e){}if(!st)return;const kind=img.dataset.lab;labTarget={img,kind};if(!LABS[kind])return;LABS[kind]()[2](st);setView(kind);}
 // the worked solution (law, substitution, result) goes to the document as equations
 function stepsToDoc(kind){const L=kind==='solid'?SO:SL,list=L.resultTex();if(!list.length){toast(t('tWrite'));return;}const rtl=(kind==='solid'?SO.getSolids():SL.getStats()).ar??(lang==='ar');setView('doc');for(const tex of list)D.insertEquation({tex,rtl,dig:rtl?'h':'w'},'block');toast(t('docSent'));}
-function renderLabProps(v){const P=$('#sideR');P.dataset.env=v;P.innerHTML=`<h2 style="margin:0;font-size:15px;display:flex;gap:6px;align-items:center">${ic(v==='solid'?'cube':'chart',16)}${t(v==='solid'?'tabSolid':'tabStats')}</h2><div class="pcard"><p class="note">${t(v==='solid'?'solidSideHint':'statSideHint')}</p></div>`;}
+function renderLabProps(v){const P=$('#sideR');P.dataset.env=v;P.innerHTML=`<h2 style="margin:0;font-size:15px;display:flex;gap:6px;align-items:center">${ic(v==='solid'?'cube':v==='exam'?'sheet':'chart',16)}${t(v==='solid'?'tabSolid':v==='exam'?'tabExam':'tabStats')}</h2><div class="pcard"><p class="note">${t(v==='solid'?'solidSideHint':v==='exam'?'examSideHint':'statSideHint')}</p></div>`;}
 function promptDialog(title,val,cb){dialog(`<h3>${esc(title)}</h3><label class="fld"><input id="pv1" dir="auto" value="${esc(val)}" inputmode="decimal"></label><div class="acts"><button class="btn pri" id="ok">${t('ok')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,
   (Dl,close)=>{const go=()=>{const v=Dl.querySelector('#pv1').value;close();cb(v);};Dl.querySelector('#ok').onclick=go;Dl.querySelector('#pv1').onkeydown=e=>{if(e.key==='Enter')go();};});}
 const SHAPES=[['sss',['a','b','c'],[5,4,3]],['sas',['b','A','c'],[4,60,5]],['asa',['A','c','B'],[50,6,70]],['right',['a','b'],[4,3]],['equi',['a'],[4]],['iso',['leg','base'],[5,6]],
@@ -351,7 +352,7 @@ let mmlT;function syncMML(){clearTimeout(mmlT);mmlT=setTimeout(()=>{const m=$('#
 
 /* ---------- status bar ---------- */
 let lastCaret={c:0,n:0};
-function status(o){if(o)lastCaret=o;if(['geo','plot','ws','solid','stats'].includes(ui.view)){const vi={geo:['pen','tabGeo'],plot:['func','tabPlot'],ws:['sheet','tabWs'],solid:['cube','tabSolid'],stats:['chart','tabStats']}[ui.view];$('#status').innerHTML=`<span>${ic(vi[0],13)}</span><span>${t(vi[1])}</span><span>${saveState==='saved'?t('saved'):t('saving')}</span>`;return;}
+function status(o){if(o)lastCaret=o;if(['geo','plot','ws','solid','stats','exam'].includes(ui.view)){const vi={geo:['pen','tabGeo'],plot:['func','tabPlot'],ws:['sheet','tabWs'],solid:['cube','tabSolid'],stats:['chart','tabStats'],exam:['sheet','tabExam']}[ui.view];$('#status').innerHTML=`<span>${ic(vi[0],13)}</span><span>${t(vi[1])}</span><span>${saveState==='saved'?t('saved'):t('saving')}</span>`;return;}
   if(ui.view==='doc'){const s=D.stats();$('#status').innerHTML=`<span>${ic('text',13)}</span><span>${t('tabDoc')}</span><span>${t('words')}: ${s.words}</span><span>${t('pagesW')}: ≈${s.pages}</span><span>${saveState==='saved'?t('saved'):t('saving')}</span><span class="sp"></span><button id="zOut">−</button><input type="range" id="zR" min="50" max="250" step="10" value="${Math.round(ui.zoom*100)}"><button id="zIn">+</button><span>${Math.round(ui.zoom*100)}٪</span>`;$('#zR').oninput=e=>setZoom(+e.target.value/100);$('#zIn').onclick=()=>setZoom(ui.zoom+.1);$('#zOut').onclick=()=>setZoom(ui.zoom-.1);return;}
   $('#status').innerHTML=`<span>${ic('sigma',13)}</span><span>${eq.rtl?t('dirAr'):t('dirEn')}</span><span class="hide-sm">${t('digits')}: ${eq.dig==='h'?'٠١٢':eq.dig==='p'?'۰۱۲':'012'}</span>
   <span class="hide-sm">${t('caretAt')}: ${lastCaret.c}/${lastCaret.n}</span><span>${saveState==='saved'?t('saved'):saveState==='pending'?t('saving'):t('savedLocal')}</span>
@@ -379,9 +380,9 @@ function editItem(it){editId=it.id;W.setEditId(it.id);eq.fq=it.q||'';eq.fx=it.te
 function endEdit(clear){editId=null;W.setEditId(null);if(clear)clearFields();setAddLabel();}
 function clearFields(){eq.fq='';eq.fx='';eq.fa='';$('#fq').value='';saveEq();ed.reset();syncCode();setAddLabel();}
 function setAddLabel(){$('#addBtn').innerHTML=ic(editId!=null?'check':'listPlus',17)+t(editId!=null?'updWs':'addWs');$('#cancelEdit').classList.toggle('hidden',editId==null);}
-function setView(v){const was=ui.view;ui.view=v;saveUi();$('#app').classList.toggle('labmode',['geo','plot','solid','stats'].includes(v));$$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#eqView').classList.toggle('hidden',v!=='eq');$('#wsView').classList.toggle('hidden',v!=='ws');$('#docView').classList.toggle('hidden',v!=='doc');$('#geoView').classList.toggle('hidden',v!=='geo');$('#plotView').classList.toggle('hidden',v!=='plot');$('#solidView').classList.toggle('hidden',v!=='solid');$('#statsView').classList.toggle('hidden',v!=='stats');
+function setView(v){const was=ui.view;ui.view=v;saveUi();$('#app').classList.toggle('labmode',['geo','plot','solid','stats','exam'].includes(v));$('#app').classList.toggle('examview',v==='exam');setTimeout(()=>{const b=document.querySelector(`#viewSeg [data-v="${v}"]`);if(b)b.scrollIntoView({inline:'nearest',block:'nearest'});},0);$$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#eqView').classList.toggle('hidden',v!=='eq');$('#wsView').classList.toggle('hidden',v!=='ws');$('#docView').classList.toggle('hidden',v!=='doc');$('#geoView').classList.toggle('hidden',v!=='geo');$('#plotView').classList.toggle('hidden',v!=='plot');$('#solidView').classList.toggle('hidden',v!=='solid');$('#statsView').classList.toggle('hidden',v!=='stats');$('#examView').classList.toggle('hidden',v!=='exam');
   if(v==='doc'&&ui.rtab!=='doc'){ui.prevTab=ui.rtab;ui.rtab='doc';renderRibbon();}else if(v!=='doc'&&ui.rtab==='doc'){ui.rtab=ui.prevTab&&ui.prevTab!=='doc'?ui.prevTab:'basic';renderRibbon();}
-  if(v==='ws')W.renderWs();else if(v==='doc'){D.applySetup();}else if(v==='geo'){GEO.draw();}else if(v==='plot'){PL.draw();}else if(v==='solid'){SO.draw();}else if(v==='stats'){SL.draw();}else ed.draw();syncLabBtns();syncDocBtns();renderProps();status();}
+  if(v==='ws')W.renderWs();else if(v==='doc'){D.applySetup();}else if(v==='geo'){GEO.draw();}else if(v==='plot'){PL.draw();}else if(v==='solid'){SO.draw();}else if(v==='stats'){SL.draw();}else if(v==='exam'){SX.refresh();}else ed.draw();syncLabBtns();syncDocBtns();renderProps();status();}
 function ensureDoc(){if(ui.view!=='doc')setView('doc');}
 // equations travel between the equation editor and the document
 function syncDocBtns(){const edit=docTarget&&docTarget.span;$('#docInline').innerHTML=ic('sigma',16)+t(edit?'docUpdate':'docInsInline');$('#docBlock').classList.toggle('hidden',!!edit);$('#docBlock').innerHTML=ic('alignR',16)+t('docInsBlock');}
@@ -485,7 +486,7 @@ function refreshAll(){syncWhich();syncDocBtns();apply();renderMenus();renderRibb
   $('#kbBtn').classList.toggle('on',ui.kb);ed.draw();if(ui.view==='ws')W.renderWs();
   const icm={gUndo:'undo',gRedo:'redo',gZin:'zoomIn',gZout:'zoomOut',gHome:'focus',pZin:'zoomIn',pZout:'zoomOut',pHome:'focus',sHome:'focus'};for(const [id,n] of Object.entries(icm)){const b=$('#'+id);if(b)b.innerHTML=ic(n);}
   $$('#geoTools [data-t]').forEach(b=>{const tl=GEO.TOOL_LIST.find(x=>x[0]===b.dataset.t);if(tl){b.title=t(tl[1]);b.querySelector('span').textContent=t(tl[1]);}});
-  if($('#plotHelp'))$('#plotHelp').innerHTML=t('plotHelp');syncLabBtns();SO.renderSide();SO.hint();SL.renderSide();if(ui.view==='geo')GEO.draw();if(ui.view==='plot')PL.draw();if(ui.view==='solid')SO.draw();if(ui.view==='stats')SL.draw();}
+  if($('#plotHelp'))$('#plotHelp').innerHTML=t('plotHelp');syncLabBtns();SO.renderSide();SO.hint();SL.renderSide();if(ui.view==='exam')SX.refresh();if(ui.view==='geo')GEO.draw();if(ui.view==='plot')PL.draw();if(ui.view==='solid')SO.draw();if(ui.view==='stats')SL.draw();}
 
 /* ---------- start ---------- */
 $('#wsView').innerHTML=WS_HTML;
@@ -500,6 +501,10 @@ $('#solidView').innerHTML=SO.SOLID_HTML;SO.initSolids({onChange:()=>queueProject
 $('#sDoc').onclick=()=>labToDoc('solid');$('#sWs').onclick=()=>labToWs('solid');$('#sEqDoc').onclick=()=>stepsToDoc('solid');$('#sPng').onclick=()=>SO.toCanvas(3).toBlob(b=>saveFile('solid.png',b));$('#sSvg').onclick=()=>saveFile('solid.svg',new Blob([SO.toSvg()],{type:'image/svg+xml'}));
 $('#statsView').innerHTML=SL.STAT_HTML;SL.initStats({onChange:()=>queueProjectSave()});SL.wireStats();
 $('#stDoc').onclick=()=>labToDoc('stats');$('#stWs').onclick=()=>labToWs('stats');$('#stEqDoc').onclick=()=>stepsToDoc('stats');$('#stPng').onclick=()=>SL.toCanvas(3).toBlob(b=>saveFile('statistics.png',b));$('#stSvg').onclick=()=>saveFile('statistics.svg',new Blob([SL.toSvg()],{type:'image/svg+xml'}));
+$('#examView').innerHTML=SX.STUDIO_HTML;
+SX.initStudio({onChange:()=>queueProjectSave(),toast,saveFile,setView:v=>setView(v),D,docToDocx,docxToHtml,getWs:()=>W.getWs(),currentEq:()=>cur(),renderEq:el=>D.renderAllEq(el),
+  labImage:k=>{try{const L=LABS[k]&&LABS[k]()[0];return L?L.toCanvas(2).toDataURL('image/png'):null;}catch(e){return null;}},
+  drawFigure:cb=>W.openDrawFor(null,data=>cb(W.figCanvas(data,2).toDataURL('image/png'))),wsFigure:it=>it.type==='img'?it.src:W.figCanvas(it,2).toDataURL('image/png')}).then(()=>{SX.wireStudio();});
 $('#prevPrint').onclick=()=>docPrint();$('#prevPdf').onclick=()=>docPdf();$('#prevDocx').onclick=()=>docDocx();
 $('#docInline').onclick=()=>sendToDoc('inline');$('#docBlock').onclick=()=>sendToDoc('block');
 $('#fileDocImg').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){ensureDoc();D.insertPicture(f);}};
@@ -521,11 +526,11 @@ $('#fileFont').onchange=async e=>{const f=e.target.files[0];e.target.value='';if
 document.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;if(e.key==='F11'){e.preventDefault();toggleFull();return;}if(!mod)return;const k=e.key.toLowerCase();
   if(k==='s'){e.preventDefault();exportProject();}else if(k==='f'&&ui.view==='doc'){e.preventDefault();findDialog();}else if(k==='p'&&ui.view==='doc'){e.preventDefault();docPrint();}else if(k==='='||k==='+'){e.preventDefault();setZoom(ui.zoom+.1);}else if(k==='-'){e.preventDefault();setZoom(ui.zoom-.1);}else if(k==='0'){e.preventDefault();setZoom(1);}
   else if(document.activeElement===document.body&&ui.view==='ws'&&(k==='z'||k==='y')){e.preventDefault();k==='z'?W.wsUndo():W.wsRedo();}});
-const ro=new ResizeObserver(()=>{clearTimeout(ro.t);ro.t=setTimeout(()=>{ed.draw();if(ui.view==='ws')W.renderPages();if(ui.view==='geo')GEO.draw();if(ui.view==='plot')PL.draw();if(ui.view==='solid')SO.draw();if(ui.view==='stats')SL.draw();},100);});ro.observe($('#sheet'));ro.observe($('#center'));
+const ro=new ResizeObserver(()=>{clearTimeout(ro.t);ro.t=setTimeout(()=>{ed.draw();if(ui.view==='ws')W.renderPages();if(ui.view==='geo')GEO.draw();if(ui.view==='plot')PL.draw();if(ui.view==='solid')SO.draw();if(ui.view==='stats')SL.draw();if(ui.view==='exam')SX.schedulePreview();},100);});ro.observe($('#sheet'));ro.observe($('#center'));
 applyTheme();applyPanels();setView(ui.view);refreshAll();ed.reset();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ed.draw();renderRibbon();renderKb();if(ui.view==='ws')W.renderPages();});
 loadUserFonts().then(()=>ed.draw());
 if(!projectId)saveProjectNow();
 // offline support where the page is served on its own (GitHub Pages), not inside a sandboxed viewer
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
-window.__hms={ed,eq:()=>eq,W,D,GEO,PL,SO,SL,run,setView};
+window.__hms={ed,eq:()=>eq,W,D,GEO,PL,SO,SL,SX,run,setView};
