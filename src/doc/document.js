@@ -32,6 +32,7 @@ function renderEq(span){const tex=span.dataset.tex||'',rtl=span.dataset.rtl==='1
 function renderAllEq(root=body()){root.querySelectorAll('.meq').forEach(renderEq);root.querySelectorAll('img.ddraw').forEach(im=>{im.draggable=true;});}
 export function insertEquation(eq,mode){restoreRange();const h=eqHTML(eq.tex,eq.rtl,eq.dig,mode);
   if(mode==='block')exec('insertHTML',`<p class="eqline">${h}</p><p><br></p>`);else exec('insertHTML',h+'&#8203;');renderAllEq();changed();}
+export function updateLab(img,src,state){if(!img||!img.isConnected)return false;img.src=src;img.dataset.state=JSON.stringify(state);changed();return true;}
 export function updateEquation(span,eq){if(!span||!span.isConnected)return insertEquation(eq,'inline');span.dataset.tex=eq.tex;span.dataset.rtl=eq.rtl?'1':'0';span.dataset.dig=eq.dig;renderEq(span);changed();}
 /* ---------- selection helpers ---------- */
 function inBody(n){const b=body();return b&&n&&(n===b||b.contains(n));}
@@ -57,6 +58,7 @@ export function cmd(name,arg){if(name!=='find')restoreRange();const b=curBlock()
     case 'tableOp':tableOp(arg);break;
     case 'image':exec('insertHTML',`<img class="dimg" src="${arg.src}" style="width:${arg.w||50}%" alt="">`);break;
     case 'drawing':exec('insertHTML',`<img class="dimg ddraw" src="${arg.src}" data-draw="${esc(JSON.stringify(arg.data))}" style="width:60%" alt="">`);break;
+    case 'labimg':exec('insertHTML',`<img class="dimg dlab" data-lab="${arg.kind}" data-state="${esc(JSON.stringify(arg.state))}" src="${arg.src}" style="width:${arg.w||80}%" alt="">`);break;
     case 'textbox':exec('insertHTML',`<div class="tbox" style="width:45%"><p>${esc(t('tboxText'))}</p></div><p><br></p>`);break;
     case 'columns':exec('insertHTML',`<div class="cols" style="column-count:${arg}"><p>${esc(t('colsText'))}</p></div><p><br></p>`);break;
     case 'pagebreak':exec('insertHTML','<div class="pb" contenteditable="false"></div><p><br></p>');break;
@@ -153,6 +155,7 @@ export function wireDoc(){const b=body();mountBody();
   b.addEventListener('paste',e=>{const html=e.clipboardData.getData('text/html');if(html){e.preventDefault();exec('insertHTML',sanitize(html));renderAllEq();changed();}});
   b.addEventListener('click',e=>{const o=e.target.closest('.meq,img.dimg,.tbox');if(o&&inBody(o)){selectObj(o);}else selectObj(null);});
   b.addEventListener('dblclick',e=>{const q=e.target.closest('.meq');if(q){api.editEquation&&api.editEquation(q);return;}
+    const lb=e.target.closest('img.dlab');if(lb){api.editLab&&api.editLab(lb);return;}
     const d=e.target.closest('img.ddraw');if(d){let data=null;try{data=JSON.parse(d.dataset.draw);}catch(x){}openDrawFor(data,nd=>{const c=figCanvas(nd,2);d.src=c.toDataURL('image/png');d.dataset.draw=JSON.stringify(nd);changed();});}});
   b.addEventListener('keydown',e=>{if((e.key==='Backspace'||e.key==='Delete')&&selected()&&!selected().classList.contains('tbox')){e.preventDefault();objOp('delete');}});
   $('#prevClose').onclick=()=>$('#docPrev').classList.add('hidden');

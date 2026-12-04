@@ -203,3 +203,34 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 .docbody[data-dig=h] ol,.pc[data-dig=h] ol{list-style-type:arabic-indic}
 .docbody ol,.docbody ul,.pc ol,.pc ul{padding-inline-start:1.6em}
 .pc .lm{display:inline-block;min-width:1.6em;color:#0f2347;font-weight:600}
+/* labs */
+.lab{display:grid;gap:10px;min-height:0}
+.plotlab{grid-template-columns:minmax(220px,300px) minmax(0,1fr)}
+.geolab{grid-template-columns:auto minmax(0,1fr)}
+.lside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0;max-height:calc(100dvh - 250px);overflow:auto}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.elist{display:flex;flex-direction:column;gap:6px}
+.erow{display:grid;grid-template-columns:20px minmax(0,1fr) 26px 30px;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:5px 6px;background:var(--soft)}
+.erow.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--sel)}.erow.bad{border-color:#c0392b}
+.edot{width:18px;height:18px;border-radius:50%;border:2.5px solid;padding:0}
+.ein{border:0;background:transparent;font:16px/1.4 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:var(--ink);min-height:30px;width:100%;outline:none}
+.ecol{width:24px;height:24px;border:0;padding:0;background:none}
+.ib.sm{width:28px;height:28px;font-size:16px}
+.sliders{display:flex;flex-direction:column;gap:6px}.srow{display:grid;grid-template-columns:1fr;gap:3px;border:1px dashed var(--line);border-radius:10px;padding:6px 8px;font-size:13px}
+.srow input[type=range]{width:100%;accent-color:var(--gold)}.srow .anain{width:60px;display:inline-block}
+.lmain{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ltool{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lcanvas{position:relative;height:clamp(320px,58vh,640px);border:1px solid #d6dcea;border-radius:14px;overflow:hidden;background:#fff;touch-action:none}
+.lcanvas canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.ghint{position:absolute;inset-inline-start:10px;bottom:8px;background:rgba(15,35,71,.85);color:#fff;font-size:12.5px;padding:4px 10px;border-radius:8px;pointer-events:none;max-width:80%}
+.ana{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px}
+.anarow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center}.anarow b{color:var(--mute);font-weight:600}
+.anain{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:3px 7px;width:80px;font-size:15px;color:var(--ink)}
+.gtools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;align-content:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;max-height:calc(100dvh - 190px);overflow:auto;width:232px}
+.shell.labmode .rpanel{display:none}.shell.labmode .lcanvas{height:clamp(320px,calc(100dvh - 330px),720px)}.shell.labmode .lside{max-height:calc(100dvh - 190px)}
+.gtool{display:flex;align-items:center;gap:6px;border:1px solid transparent;background:none;border-radius:9px;padding:6px;font-size:12px;color:var(--ink);text-align:start;min-height:38px}
+.gtool:hover{background:var(--soft)}.gtool.on{background:var(--navy);color:#fff}:root[data-theme=dark] .gtool.on{background:var(--gold);color:#13203a}
+.gtool span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:900px){.plotlab,.geolab{grid-template-columns:minmax(0,1fr)}.gtools{width:auto;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));max-height:none}.gtool span{display:none}.gtool{justify-content:center}.lside{max-height:none}.anarow{grid-template-columns:110px minmax(0,1fr)}}
+.mn{unicode-bidi:bidi-override;direction:ltr;display:inline-block}
+.anarow>span .mn{margin:0 1px}

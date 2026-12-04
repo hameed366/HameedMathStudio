@@ -38,7 +38,9 @@ export function svgContext(measure){const out=[];let d='';const st={fillStyle:'#
     measureText(t){measure.font=st.font;return measure.measureText(t);},
     fillText(t,X,Y){const f=parseFont(st.font);let anchor=st.textAlign==='center'?'middle':(st.textAlign==='right'||st.textAlign==='end')?'end':'start';
       if(st.direction==='rtl'&&anchor!=='middle')anchor=anchor==='end'?'start':'end';
-      out.push(`<text x="${n(X)}" y="${n(Y)}" font-family="${esc(f.family)}" font-size="${n(f.size)}" font-weight="${f.weight}" font-style="${f.style}" direction="${st.direction}" text-anchor="${anchor}" ${style(true)}>${esc(t)}</text>`);},
+      out.push(`<text x="${n(X)}" y="${n(Y)}" font-family="${esc(f.family)}" font-size="${n(f.size)}" font-weight="${f.weight}" font-style="${f.style}" direction="${st.direction}" text-anchor="${anchor}" dominant-baseline="${st.textBaseline==='middle'?'central':'auto'}" ${style(true)}>${esc(t)}</text>`);},
+    strokeText(t,X,Y){const f=parseFont(st.font);let anchor=st.textAlign==='center'?'middle':(st.textAlign==='right'||st.textAlign==='end')?'end':'start';if(st.direction==='rtl'&&anchor!=='middle')anchor=anchor==='end'?'start':'end';
+      out.push(`<text x="${n(X)}" y="${n(Y)}" font-family="${esc(f.family)}" font-size="${n(f.size)}" font-weight="${f.weight}" direction="${st.direction}" text-anchor="${anchor}" dominant-baseline="${st.textBaseline==='middle'?'central':'auto'}" fill="none" stroke="${st.strokeStyle}" stroke-width="${n(st.lineWidth)}" stroke-linejoin="round">${esc(t)}</text>`);},
     fillRect(X,Y,W,H){out.push(`<rect x="${n(X)}" y="${n(Y)}" width="${n(W)}" height="${n(H)}" ${style(true)}/>`);},
     strokeRect(X,Y,W,H){out.push(`<rect x="${n(X)}" y="${n(Y)}" width="${n(W)}" height="${n(H)}" ${style(false)}/>`);},
     clearRect(){},beginPath(){d='';},closePath(){d+='Z';},
@@ -50,7 +52,7 @@ export function svgContext(measure){const out=[];let d='';const st={fillStyle:'#
       else{const [ex,ey]=p(a1);d+=`A${n(r)} ${n(r)} 0 ${Math.abs(a1-a0)>Math.PI?1:0} 1 ${n(ex)} ${n(ey)}`;}},
     rect(X,Y,W,H){d+=`M${n(X)} ${n(Y)}h${n(W)}v${n(H)}h${n(-W)}Z`;},roundRect(X,Y,W,H){this.rect(X,Y,W,H);},
     stroke(){if(d)out.push(`<path d="${d}" ${style(false)}/>`);},fill(){if(d)out.push(`<path d="${d}" ${style(true)}/>`);},
-    setLineDash(a){st.dash=a||[];},clip(){},translate(){},scale(){},setTransform(){},
+    setLineDash(a){st.dash=a||[];},clip(){},translate(){},scale(){},setTransform(){},rotate(){},
     get svg(){return out.join('');}};
   for(const k of Object.keys(st))if(k!=='dash')Object.defineProperty(ctx,k,{get:()=>st[k],set:v=>{st[k]=v;}});
   return ctx;}

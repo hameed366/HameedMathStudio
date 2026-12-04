@@ -14,6 +14,8 @@ import {WS_HTML} from './worksheet/ws-view.js';
 import * as W from './worksheet/worksheet.js';
 import * as D from './doc/document.js';
 import {docToDocx,docxToHtml} from './doc/docx.js';
+import * as GEO from './lab/geo.js';
+import * as PL from './lab/plot.js';
 import {STR2} from './strings2.js';
 addStrings(STR2);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -26,7 +28,7 @@ let opt=Object.assign({pt:16,dpi:300,bg:'clear',color:'#111111'},store.get('hms-
 let ui=Object.assign({view:'eq',rtab:'basic',side:'lib',showL:true,showR:true,kb:true,kbTab:'h',zoom:1,theme:'light',accent:'#c9a227',arFont:'Amiri',qat:['undo','redo','copyImg','exPng','exDocx','addWs']},store.get('hms-ui',{}));
 let shortcuts=store.get('hms-shortcuts',null)||DEFAULT_SHORTCUTS.map(s=>[...s]);
 let recent=store.get('hms-recent',[]),favs=store.get('hms-favs',[]),lib=store.get('hms-lib',[]),eqHistory=store.get('hms-eqhist',[]);
-let docTarget=null,editId=null,projectId=store.get('hms-proj',null),saveTimer=null,saveState='saved';
+let labTarget=null,docTarget=null,editId=null,projectId=store.get('hms-proj',null),saveTimer=null,saveState='saved';
 const saveEq=()=>{store.set('hms-eq',eq);queueProjectSave();},saveUi=()=>store.set('hms-ui',ui),saveOpt=()=>store.set('hms-opt',opt);
 
 /* ---------- small helpers ---------- */
@@ -56,7 +58,7 @@ function setDig(d,convert){eq.dig=d;if(convert){eq.fx=convertDigits(eq.fx,d);eq.
 const CMD={
   newProject:{ic:'newFile',run:()=>newProject()},openProject:{ic:'open',run:()=>$('#fileProj').click()},saveProject:{ic:'save',sc:'Ctrl+S',run:()=>exportProject()},
   importLatex:{ic:'fileIn',run:()=>importDialog()},importImg:{ic:'image',run:()=>$('#fileEq').click()},
-  undo:{ic:'undo',sc:'Ctrl+Z',run:()=>ui.view==='ws'?W.wsUndo():ui.view==='doc'?D.cmd('undo'):ed.undo()},redo:{ic:'redo',sc:'Ctrl+Y',run:()=>ui.view==='ws'?W.wsRedo():ui.view==='doc'?D.cmd('redo'):ed.redo()},
+  undo:{ic:'undo',sc:'Ctrl+Z',run:()=>ui.view==='ws'?W.wsUndo():ui.view==='doc'?D.cmd('undo'):ui.view==='geo'?GEO.undo():ed.undo()},redo:{ic:'redo',sc:'Ctrl+Y',run:()=>ui.view==='ws'?W.wsRedo():ui.view==='doc'?D.cmd('redo'):ui.view==='geo'?GEO.redo():ed.redo()},
   copyImg:{ic:'copy',run:()=>copyImage()},copyTex:{ic:'code',run:()=>{const c=need();if(c)copyText(ed.selection()||c.tex);}},copyMathML:{ic:'copyI',run:()=>{const c=need();if(c)copyText(toMathML(c.tex,c),t('tMathML'));}},
   paste:{ic:'paste',run:async()=>{try{const s=await navigator.clipboard.readText();if(s){ed.focus();s.trim().startsWith('<math')?importFormula(s):ed.insert(s);}}catch(e){toast(t('tPasteHint'));}}},
   selectAll:{ic:'grid',sc:'Ctrl+A',run:()=>{ed.focus();ed.selectAll();}},clearEq:{ic:'eraser',run:()=>clearFields()},
@@ -74,6 +76,7 @@ const CMD={
   exHtml:{ic:'text',run:()=>{const c=need();if(c)saveFile(fileBase()+'.html',new Blob([`<!DOCTYPE html><html lang="${c.rtl?'ar':'en'}" dir="${c.rtl?'rtl':'ltr'}"><meta charset="utf-8"><title>Equation</title><body style="font-size:28px">${toMathML(c.tex,c)}${eqSvg(c,{...opt,pt:20})}</body></html>`],{type:'text/html'}));}},
   exJson:{ic:'fileDown',run:()=>{const c=need();if(c)saveFile(fileBase()+'.json',new Blob([JSON.stringify({app:'hameed-math-studio',type:'equation',...c,answer:eq.fa,question:eq.fq},null,1)],{type:'application/json'}));}},
   addWs:{ic:'listPlus',sc:'Ctrl+Enter',run:()=>addOrUpdate()},
+  openGeo:{ic:'pen',run:()=>setView('geo')},openPlot:{ic:'func',run:()=>setView('plot')},plotFromEq:{ic:'func',run:()=>{const c=need();if(c){setView('plot');PL.addFromTex(c.tex);}}},
   docPreview:{ic:'book',run:()=>{setView('doc');D.openPreview();}},docPdf:{ic:'fileDown',run:()=>docPdf()},docDocx:{ic:'text',run:()=>docDocx()},docPrint:{ic:'printer',run:()=>docPrint()},
   docImport:{ic:'fileIn',run:()=>$('#fileDocx').click()},docHtml:{ic:'code',run:()=>docHtml()},pageSetup:{ic:'settings',run:()=>pageSetupDialog()},find:{ic:'search',sc:'Ctrl+F',run:()=>findDialog()},
   docEqInline:{ic:'sigma',run:()=>startDocEq()},docTable:{ic:'grid3',run:()=>tableDialog()},docImage:{ic:'image',run:()=>$('#fileDocImg').click()},docDraw:{ic:'pen',run:()=>D.insertDrawing()},libSave:{ic:'star',run:()=>saveToLib()},
@@ -82,7 +85,7 @@ const CMD={
 const MENUS=[['mFile',['newProject','openProject','saveProject','-','importLatex','importImg','docImport','-','docPreview','docPrint','docPdf','docDocx','docHtml','pageSetup','-','exPng','exJpg','exSvg','exDocx','exTex','exMathML','exHtml','exJson']],
   ['mEdit',['undo','redo','-','copyImg','copyTex','copyMathML','paste','-','selectAll','clearEq','find','-','libSave']],
   ['mView',['zoomIn','zoomOut','zoomReset','-','fullscreen','focusMode','toggleLeft','toggleRight','toggleKb','-','theme']],
-  ['mInsert',['docEqInline','docTable','docImage','docDraw','-','customMatrix','addWs','-','dirAr','dirEn','digH','digP','digW']],
+  ['mInsert',['docEqInline','docTable','docImage','docDraw','-','openGeo','openPlot','plotFromEq','-','customMatrix','addWs','-','dirAr','dirEn','digH','digP','digW']],
   ['mTools',['settings','shortcuts','keysHelp']],['mHelp',['keysHelp','about']]];
 function run(id){const c=CMD[id];if(c)c.run();}
 function popMenu(anchor,items){const p=$('#pop');p.innerHTML=items.map(id=>id==='-'?'<hr>':`<button data-c="${id}">${ic(CMD[id].ic,16)}<span>${t(id)}</span>${CMD[id].sc?`<kbd>${CMD[id].sc}</kbd>`:''}</button>`).join('');
@@ -212,7 +215,7 @@ async function projectsPanel(B){const list=(await idb.all('projects')).sort((a,b
   B.querySelectorAll('[data-dup]').forEach(b=>b.onclick=async()=>{const p=await idb.get('projects',b.dataset.dup);if(!p)return;await idb.put('projects',{...p,id:uid(),name:p.name+' ('+t('projDup')+')',updated:Date.now()});renderSide();});
   B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmDialog(t('projDelQ'),async()=>{await idb.del('projects',b.dataset.del);if(projectId===b.dataset.del){projectId=null;store.set('hms-proj',null);}renderSide();}));}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const snapshot=()=>({eq:{...eq},ws:W.getWs(),doc:D.getDoc()});
+const snapshot=()=>({eq:{...eq},ws:W.getWs(),doc:D.getDoc(),geo:GEO.getGeo(),plot:PL.getPlot()});
 function queueProjectSave(){saveState='pending';status();clearTimeout(saveTimer);saveTimer=setTimeout(saveProjectNow,800);}
 async function saveProjectNow(){if(!projectId){projectId=uid();store.set('hms-proj',projectId);}
   const old=await idb.get('projects',projectId),name=old?old.name:(W.getWs().title||t('projUntitled'));
@@ -220,11 +223,11 @@ async function saveProjectNow(){if(!projectId){projectId=uid();store.set('hms-pr
 async function newProject(){await saveProjectNow();projectId=uid();store.set('hms-proj',projectId);eq={...SAMPLE_EQ,fx:'',fq:''};W.setWs({...W.SAMPLE(),sample:false,items:[],title:''});D.setDoc({html:'<p><br></p>'});
   await idb.put('projects',{id:projectId,name:t('projUntitled'),updated:Date.now(),...snapshot()});ed.reset();refreshAll();renderSide();}
 async function openProject(id){await saveProjectNow();const p=await idb.get('projects',id);if(!p)return;loadSnapshot(p);projectId=id;store.set('hms-proj',id);renderSide();}
-function loadSnapshot(p){if(p.eq)eq=Object.assign({},SAMPLE_EQ,p.eq);if(p.ws&&Array.isArray(p.ws.items))W.setWs(p.ws);D.setDoc(p.doc||{html:'<p><br></p>'});store.set('hms-eq',eq);ed.reset();refreshAll();}
+function loadSnapshot(p){if(p.eq)eq=Object.assign({},SAMPLE_EQ,p.eq);if(p.ws&&Array.isArray(p.ws.items))W.setWs(p.ws);D.setDoc(p.doc||{html:'<p><br></p>'});if(p.geo)GEO.setGeo(p.geo);if(p.plot)PL.setPlot(p.plot);store.set('hms-eq',eq);ed.reset();refreshAll();}
 function exportProject(){saveFile((W.getWs().title||'project').replace(/[\\/:*?"<>|#&']/g,' ').trim()+'.hms.json',new Blob([JSON.stringify({app:'hameed-math-studio',v:1,...snapshot()},null,1)],{type:'application/json'}));}
 
 /* ---------- properties panel ---------- */
-function renderProps(light){if(ui.view==='doc'){if(!light)renderDocProps();return;}const P=$('#sideR'),E=envAt(ed.fid==='fa'?eq.fa:eq.fx,ed.caret);
+function renderProps(light){if(ui.view==='doc'){if(!light)renderDocProps();return;}if(ui.view==='geo'){renderGeoProps();return;}if(ui.view==='plot'){renderPlotProps();return;}const P=$('#sideR'),E=envAt(ed.fid==='fa'?eq.fa:eq.fx,ed.caret);
   if(light&&P.dataset.env===String(!!E)){syncCode();return;}P.dataset.env=String(!!E);
   const seg=(id,opts,val)=>`<span class="seg" id="${id}">${opts.map(([v,k])=>`<button data-v="${v}" class="${String(val)===String(v)?'on':''}">${t(k)}</button>`).join('')}</span>`;
   P.innerHTML=`<h2 style="margin:0;font-size:15px;display:flex;gap:6px;align-items:center">${ic('settings',16)}${t('props')}</h2>
@@ -263,12 +266,87 @@ function renderDocProps(){const P=$('#sideR'),o=D.selected(),s=D.getDoc().setup,
   if(g('oW'))g('oW').oninput=e=>D.objOp('width',e.target.value);P.querySelectorAll('#oF button').forEach(b=>b.onclick=()=>D.objOp('float',b.dataset.v));
   P.querySelectorAll('[data-to]').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{D.cmd('tableOp',b.dataset.to);renderDocProps();};});
   g('oSetup').onclick=()=>pageSetupDialog();}
+function renderGeoProps(){const P=$('#sideR'),sel=GEO.selection(),inf=GEO.info(),G=GEO.getG();P.dataset.env='geo';
+  let h=`<h2 style="margin:0;font-size:15px;display:flex;gap:6px;align-items:center">${ic('settings',16)}${t('props')}</h2>`;
+  const row=(k,v)=>`<div class="anarow" style="grid-template-columns:110px 1fr"><b>${k}</b><span dir="ltr" class="mn">${v}</span></div>`;
+  if(inf.dist!=null)h+=`<div class="pcard"><h3>${esc(inf.names.join(' ، '))}</h3>${row(t('distW'),GEO.fmt(inf.dist,3))}${row(t('midW'),GEO.fmtP(inf.mid[0],inf.mid[1]))}${row(t('slopeW'),isFinite(inf.slope)?GEO.fmt(inf.slope,3):t('undefW'))}</div>`;
+  if(inf.pt)h+=`<div class="pcard"><h3>${t('coordsW')}</h3><p class="note" style="font-size:15px"><span dir="ltr" class="mn">${GEO.fmtP(inf.pt[0],inf.pt[1])}</span></p></div>`;
+  if(inf.len!=null)h+=`<div class="pcard">${row(t('lengthW'),GEO.fmt(inf.len,3))}</div>`;if(inf.deg!=null)h+=`<div class="pcard">${row(t('angleW'),GEO.fmt(inf.deg,2)+'°')}</div>`;
+  if(inf.area!=null)h+=`<div class="pcard">${inf.r!=null?row(t('radiusW'),GEO.fmt(inf.r,3)):''}${row(t('areaW'),GEO.fmt(inf.area,3))}${row(t('perW'),GEO.fmt(inf.per,3))}</div>`;
+  if(sel.length){const o=sel[0],ty=o.type,isP=['point','mid','foot','inter','tpoint','ppoint'].includes(ty);
+    h+=`<div class="pcard"><h3>${t('styleW')}</h3><div class="swatches" id="gCol">${['#14203a','#0f2347','#1d3fa8','#c62828','#1b7f3a','#7a4f01','#c9a227'].map(c=>`<button data-c="${c}" style="background:${c}" class="${c===o.color?'on':''}"></button>`).join('')}</div>
+      ${!isP&&ty!=='text'?`<label class="fld">${t('widthW')}<input type="range" id="gW" min="1" max="6" step=".5" value="${o.w||2}"></label><label class="chk" style="min-height:30px"><input type="checkbox" id="gDash" ${o.dash?'checked':''}>${t('dashW')}</label>`:''}
+      ${['polygon','sector'].includes(ty)||['circle','circleR','compass'].includes(ty)?`<label class="fld">${t('fillW')}<span class="swatches" id="gFill">${['none','#c9a227','#1d3fa8','#c62828','#1b7f3a','#7b1fa2'].map(c=>`<button data-c="${c}" style="background:${c==='none'?'#fff':c}" class="${(o.fill||'none')===c?'on':''}">${c==='none'?'∅':''}</button>`).join('')}</span></label><label class="fld">${t('opacityW')}<input type="range" id="gOp" min="0" max="1" step=".05" value="${o.op??.12}"></label>`:''}
+      ${ty==='segment'?`<label class="fld">${t('ticksW')}<span class="seg" id="gTicks">${[0,1,2,3].map(n=>`<button data-v="${n}" class="${(o.ticks||0)===n?'on':''}">${n?'|'.repeat(n):'—'}</button>`).join('')}</span></label><label class="fld">${t('arrowsW')}<span class="seg" id="gArrows">${[0,1,2].map(n=>`<button data-v="${n}" class="${(o.arrows||0)===n?'on':''}">${n?'›'.repeat(n):'—'}</button>`).join('')}</span></label><label class="chk" style="min-height:30px"><input type="checkbox" id="gLen" ${o.showLen?'checked':''}>${t('showLenW')}</label><label class="fld">${t('lenTextW')}<input id="gLenT" dir="auto" value="${esc(o.lenText||'')}" placeholder="${esc(t('autoW'))}"></label>`:''}
+      ${ty==='angle'?`<label class="fld">${t('arcsW')}<span class="seg" id="gMarks">${[1,2,3].map(n=>`<button data-v="${n}" class="${(o.marks||1)===n?'on':''}">${n}</button>`).join('')}</span></label><label class="chk" style="min-height:30px"><input type="checkbox" id="gVal" ${o.showVal?'checked':''}>${t('showValW')}</label>`:''}
+      ${isP?`<label class="fld">${t('labelW')}<input id="gLab" dir="auto" value="${esc(o.label||'')}"></label><div class="acts"><label class="chk" style="min-height:30px"><input type="checkbox" id="gHideL" ${o.hideLabel?'checked':''}>${t('hideLabelW')}</label><button class="btn sm" id="gResetL">${t('resetLabelW')}</button></div>`:''}
+      <div class="acts"><button class="btn sm" id="gFront">${t('frontW')}</button><button class="btn sm" id="gBack">${t('backW')}</button>${sel.length>1?`<button class="btn sm" id="gGroup">${t('groupW')}</button>`:''}${o.g?`<button class="btn sm" id="gUngroup">${t('ungroupW')}</button>`:''}<button class="btn sm dng" id="gDel">${ic('trash',15)}${t('remove')}</button></div></div>`;}
+  else h+=`<div class="pcard"><p class="note">${t('geoNoSel')}</p></div>`;
+  h+=`<div class="pcard"><h3>${t('figOpts')}</h3><label class="fld">${t('namesW')}<span class="seg" id="gAr"><button data-v="1" class="${G.ar!==false?'on':''}">أ ب جـ ٣</button><button data-v="0" class="${G.ar===false?'on':''}">A B C 3</button></span></label>
+    <label class="fld">${t('unitW')}<select id="gUnit">${['سم','م','mm',''].map(u=>`<option value="${u}" ${G.unit===u?'selected':''}>${u||t('noneW')}</option>`).join('')}</select></label>
+    ${G.coord?`<label class="chk" style="min-height:30px"><input type="checkbox" id="gShowC" ${G.showCoords?'checked':''}>${t('showCoordsW')}</label><button class="btn sm" id="gRange">${t('rangeW')}</button>`:''}<button class="btn sm dng" id="gClear">${t('clearFig')}</button></div>`;
+  P.innerHTML=h;const g=id=>P.querySelector('#'+id),on=(id,ev,fn)=>{const e=g(id);if(e)e[ev]=fn;};
+  P.querySelectorAll('#gCol [data-c]').forEach(b=>b.onclick=()=>{GEO.styleSel('color',b.dataset.c);renderGeoProps();});
+  on('gW','onchange',e=>GEO.styleSel('w',+e.target.value));on('gDash','onchange',e=>GEO.styleSel('dash',e.target.checked));
+  P.querySelectorAll('#gFill [data-c]').forEach(b=>b.onclick=()=>{GEO.styleSel('fill',b.dataset.c);renderGeoProps();});on('gOp','onchange',e=>GEO.styleSel('op',+e.target.value));
+  P.querySelectorAll('#gTicks button').forEach(b=>b.onclick=()=>{GEO.styleSel('ticks',+b.dataset.v);renderGeoProps();});P.querySelectorAll('#gArrows button').forEach(b=>b.onclick=()=>{GEO.styleSel('arrows',+b.dataset.v);renderGeoProps();});
+  on('gLen','onchange',e=>GEO.styleSel('showLen',e.target.checked));on('gLenT','onchange',e=>GEO.styleSel('lenText',e.target.value));
+  P.querySelectorAll('#gMarks button').forEach(b=>b.onclick=()=>{GEO.styleSel('marks',+b.dataset.v);renderGeoProps();});on('gVal','onchange',e=>GEO.styleSel('showVal',e.target.checked));
+  on('gLab','onchange',e=>GEO.styleSel('label',e.target.value));on('gHideL','onchange',e=>GEO.styleSel('hideLabel',e.target.checked));on('gResetL','onclick',()=>GEO.styleSel('resetLabel'));
+  on('gFront','onclick',()=>GEO.styleSel('front'));on('gBack','onclick',()=>GEO.styleSel('back'));on('gGroup','onclick',()=>{GEO.styleSel('group');renderGeoProps();});on('gUngroup','onclick',()=>{GEO.styleSel('ungroup');renderGeoProps();});
+  on('gDel','onclick',()=>{GEO.styleSel('delete');renderGeoProps();});
+  P.querySelectorAll('#gAr button').forEach(b=>b.onclick=()=>{GEO.setOpt('ar',b.dataset.v==='1');renderGeoProps();});on('gUnit','onchange',e=>GEO.setOpt('unit',e.target.value));
+  on('gShowC','onchange',e=>GEO.setOpt('showCoords',e.target.checked));on('gRange','onclick',()=>rangeDialog());on('gClear','onclick',()=>confirmDialog(t('clearFigQ'),()=>{GEO.clearAll();renderGeoProps();}));}
+function renderPlotProps(){const P=$('#sideR');P.dataset.env='plot';P.innerHTML=`<h2 style="margin:0;font-size:15px;display:flex;gap:6px;align-items:center">${ic('func',16)}${t('tabPlot')}</h2><div class="pcard"><p class="note">${t('plotSideHint')}</p></div>
+  <div class="pcard"><button class="btn sm" id="pFromEq">${ic('sigma',15)}${t('plotFromEq')}</button><button class="btn sm" id="pPins">${t('clearPins')}</button></div>`;
+  $('#pFromEq').onclick=()=>{const c=cur();if(c.tex)PL.addFromTex(c.tex);else toast(t('tWrite'));};$('#pPins').onclick=()=>PL.clearPins();}
+// figures travel to the document (and come back for editing) and to the worksheet
+function syncLabBtns(){['gDoc','pDoc'].forEach(id=>{const b=$('#'+id);if(b)b.textContent=t(labTarget&&labTarget.img&&labTarget.img.isConnected?'docUpdate':'toDoc');});}
+function labToDoc(kind){const L=kind==='geo'?GEO:PL,c=L.toCanvas(2),src=c.toDataURL('image/png'),state=kind==='geo'?GEO.getGeo():PL.getPlot();
+  if(labTarget&&labTarget.img&&labTarget.img.isConnected&&labTarget.kind===kind){D.updateLab(labTarget.img,src,state);labTarget=null;setView('doc');toast(t('docSent'));return;}
+  labTarget=null;setView('doc');D.cmd('labimg',{kind,state,src,w:80});toast(t('docSent'));}
+function labToWs(kind){const L=kind==='geo'?GEO:PL,c=L.toCanvas(2);W.change(()=>W.getWs().items.push({id:W.nextId(),type:'img',q:'',src:c.toDataURL('image/png'),w:c.width/2,h:c.height/2}));toast(t('tAdded'));}
+function editLab(img){let st=null;try{st=JSON.parse(img.dataset.state);}catch(e){}if(!st)return;const kind=img.dataset.lab;labTarget={img,kind};if(kind==='geo')GEO.setGeo(st);else PL.setPlot(st);setView(kind);}
+function promptDialog(title,val,cb){dialog(`<h3>${esc(title)}</h3><label class="fld"><input id="pv1" dir="auto" value="${esc(val)}" inputmode="decimal"></label><div class="acts"><button class="btn pri" id="ok">${t('ok')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,
+  (Dl,close)=>{const go=()=>{const v=Dl.querySelector('#pv1').value;close();cb(v);};Dl.querySelector('#ok').onclick=go;Dl.querySelector('#pv1').onkeydown=e=>{if(e.key==='Enter')go();};});}
+const SHAPES=[['sss',['a','b','c'],[5,4,3]],['sas',['b','A','c'],[4,60,5]],['asa',['A','c','B'],[50,6,70]],['right',['a','b'],[4,3]],['equi',['a'],[4]],['iso',['leg','base'],[5,6]],
+  ['square',['a'],[4]],['rect',['w','h'],[6,3.5]],['para',['a','b','A'],[6,3.5,60]],['rhombus',['a','A'],[4,60]],['trap',['b1','b2','h'],[7,4,3]],['reg',['n','a'],[6,3]],['circleR',['r'],[3]]];
+function shapesDialog(){let cur=SHAPES[0];const fields=()=>cur[1].map((k,i)=>`<label class="fld">${t('f_'+k)}<input id="sf_${k}" inputmode="decimal" value="${cur[2][i]}"></label>`).join('');
+  dialog(`<h3>${t('shapesM')}</h3><label class="fld">${t('shapeKind')}<select id="sk">${SHAPES.map(s=>`<option value="${s[0]}">${t('sh_'+s[0])}</option>`).join('')}</select></label><div class="grid2" id="sfs">${fields()}</div>
+    <label class="chk"><input type="checkbox" id="sAng" checked>${t('showAngles')}</label><p class="note">${t('shapesNote')}</p><div class="acts"><button class="btn pri" id="ok">${t('insert')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,(Dl,close)=>{
+      Dl.querySelector('#sk').onchange=e=>{cur=SHAPES.find(s=>s[0]===e.target.value);Dl.querySelector('#sfs').innerHTML=fields();apply(Dl);};
+      Dl.querySelector('#ok').onclick=()=>{const v={showAng:Dl.querySelector('#sAng').checked};for(const k of cur[1]){const n=parseFloat(String(Dl.querySelector('#sf_'+k).value).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.'));if(!(n>0)){toast(t('badMeasures'));return;}v[k]=n;}close();GEO.buildShape(cur[0],v);renderGeoProps();};});}
+function transformDialog(){if(!GEO.selection().length){toast(t('selectFirst'));return;}const lines=GEO.getG().objs.filter(o=>['segment','line','ray'].includes(o.type));
+  dialog(`<h3>${t('transformsM')}</h3><label class="fld">${t('tfKind')}<select id="tk"><option value="reflect">${t('tf_reflect')}</option><option value="translate">${t('tf_translate')}</option><option value="rotate">${t('tf_rotate')}</option><option value="dilate">${t('tf_dilate')}</option></select></label>
+    <div id="tfo"></div><div class="acts"><button class="btn pri" id="ok">${t('apply')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,(Dl,close)=>{
+      const pts=GEO.getG().objs.filter(o=>['point','mid','foot','inter','tpoint','ppoint'].includes(o.type));const ptOpts=`<option value="">${t('originW')}</option>`+pts.map(o=>`<option value="${o.id}">${esc(o.label||o.id)}</option>`).join('');
+      const opts={reflect:`<label class="fld">${t('mirrorW')}<select id="tax"><option value="x">${t('axX')}</option><option value="y">${t('axY')}</option><option value="yx">${t('axYX')}</option><option value="y-x">${t('axYmX')}</option>${lines.map(l=>`<option value="L:${l.id}">${t('lineW')} ${esc(((GEO.getG().objs.find(o=>o.id===l.a)||{}).label||'')+((GEO.getG().objs.find(o=>o.id===l.b)||{}).label||''))}</option>`).join('')}</select></label>`,
+        translate:`<div class="grid2"><label class="fld">${t('dxW')}<input id="tdx" value="3" inputmode="decimal"></label><label class="fld">${t('dyW')}<input id="tdy" value="2" inputmode="decimal"></label></div>`,
+        rotate:`<div class="grid2"><label class="fld">${t('angDegW')}<select id="tdeg"><option>90</option><option>180</option><option>270</option><option>-90</option><option>60</option><option>45</option><option>30</option></select></label><label class="fld">${t('centerW')}<select id="tc">${ptOpts}</select></label></div><p class="note">${t('rotNote')}</p>`,
+        dilate:`<div class="grid2"><label class="fld">${t('factorW')}<input id="tf" value="2" inputmode="decimal"></label><label class="fld">${t('centerW')}<select id="tc">${ptOpts}</select></label></div>`};
+      const upd=()=>{Dl.querySelector('#tfo').innerHTML=opts[Dl.querySelector('#tk').value];};upd();Dl.querySelector('#tk').onchange=upd;
+      const num=id=>parseFloat(String(Dl.querySelector('#'+id).value).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replace('−','-'));
+      Dl.querySelector('#ok').onclick=()=>{const k=Dl.querySelector('#tk').value;let tf={k};
+        if(k==='reflect'){const v=Dl.querySelector('#tax').value;if(v.startsWith('L:'))tf.line=v.slice(2);else tf.axis=v;}
+        if(k==='translate'){tf.dx=num('tdx');tf.dy=num('tdy');}if(k==='rotate'){tf.deg=num('tdeg');tf.c=Dl.querySelector('#tc').value||null;}if(k==='dilate'){tf.f=num('tf');tf.c=Dl.querySelector('#tc').value||null;}
+        close();GEO.transform(tf);renderGeoProps();};});}
+function coordPtsDialog(){dialog(`<h3>${t('coordPts')}</h3><label class="fld">${t('coordPtsHint')}<textarea id="cpt" rows="3" dir="rtl" style="font-size:16px">أ(١، ٢) ب(٥، ٢) جـ(٣، ٥)</textarea></label><label class="chk"><input type="checkbox" id="cpc" checked>${t('connectW')}</label>
+  <div class="acts"><button class="btn pri" id="ok">${t('insert')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,(Dl,close)=>{Dl.querySelector('#ok').onclick=()=>{if(!GEO.getG().coord){GEO.setOpt('coord',true);$('#gCoord').classList.add('pri');}const n=GEO.addCoordPoints(Dl.querySelector('#cpt').value,Dl.querySelector('#cpc').checked);close();if(!n)toast(t('tBadInput'));};});}
+function rangeDialog(){dialog(`<h3>${t('rangeW')}</h3><div class="grid2">${[['x0',-8],['x1',8],['y0',-6],['y1',6]].map(([k,v])=>`<label class="fld">${t('r_'+k)}<input id="rg_${k}" value="${v}" inputmode="decimal"></label>`).join('')}</div>
+  <div class="grid2"><label class="fld">${t('xNameW')}<input id="rg_xn" value="${esc(GEO.getG().xName||'')}" placeholder="${GEO.getG().ar!==false?'س':'x'}"></label><label class="fld">${t('yNameW')}<input id="rg_yn" value="${esc(GEO.getG().yName||'')}" placeholder="${GEO.getG().ar!==false?'ص':'y'}"></label></div>
+  <div class="acts"><button class="btn pri" id="ok">${t('apply')}</button><button class="btn ghost" data-close>${t('cancel')}</button></div>`,(Dl,close)=>{Dl.querySelector('#ok').onclick=()=>{const v=k=>parseFloat(Dl.querySelector('#rg_'+k).value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('−','-'));
+    GEO.setOpt('xName',Dl.querySelector('#rg_xn').value.trim());GEO.setOpt('yName',Dl.querySelector('#rg_yn').value.trim());const x0=v('x0'),x1=v('x1'),y0=v('y0'),y1=v('y1');if(x1>x0&&y1>y0)GEO.setRange(x0,x1,y0,y1);close();};});}
+function valueTableDialog(f,o){let x0=-3,st=1,n=7;const tbl=()=>`<table><thead><tr><th>${o.ar?'س':'x'}</th><th>${o.ar?'ص':'y'}</th></tr></thead><tbody>${Array.from({length:n},(_,i)=>{const x=x0+i*st,y=f(x);return `<tr><td>${o.fmt(x,3)}</td><td>${o.fmt(y,4)}</td></tr>`;}).join('')}</tbody></table>`;
+  dialog(`<h3>${t('tableValues')}</h3><div class="grid2"><label class="fld">${t('fromW')}<input id="tv0" value="${x0}" inputmode="decimal"></label><label class="fld">${t('stepW')}<input id="tvs" value="${st}" inputmode="decimal"></label><label class="fld">${t('countW')}<input id="tvn" value="${n}" type="number" min="1" max="60"></label></div><div id="tvt">${tbl()}</div>
+    <div class="acts"><button class="btn" id="tvc">${t('copyW')}</button><button class="btn ghost" data-close>${t('close')}</button></div>`,(Dl)=>{const re=()=>{x0=parseFloat(Dl.querySelector('#tv0').value)||0;st=parseFloat(Dl.querySelector('#tvs').value)||1;n=Math.max(1,Math.min(60,+Dl.querySelector('#tvn').value||7));Dl.querySelector('#tvt').innerHTML=tbl();};
+      ['tv0','tvs','tvn'].forEach(id=>Dl.querySelector('#'+id).oninput=re);Dl.querySelector('#tvc').onclick=()=>copyText(Array.from({length:n},(_,i)=>{const x=x0+i*st;return `${x}\t${f(x)}`;}).join('\n'));});}
 function syncCode(){const a=$('#cfx'),b=$('#cfa');if(a&&document.activeElement!==a)a.value=eq.fx;if(b&&document.activeElement!==b)b.value=eq.fa;syncMML();}
 let mmlT;function syncMML(){clearTimeout(mmlT);mmlT=setTimeout(()=>{const m=$('#mml');if(!m)return;const c=cur();try{m.innerHTML=c.tex?toMathML(c.tex,{...c,display:false}):'';}catch(e){m.textContent='';}},200);}
 
 /* ---------- status bar ---------- */
 let lastCaret={c:0,n:0};
-function status(o){if(o)lastCaret=o;if(ui.view==='doc'){const s=D.stats();$('#status').innerHTML=`<span>${ic('text',13)}</span><span>${t('tabDoc')}</span><span>${t('words')}: ${s.words}</span><span>${t('pagesW')}: ≈${s.pages}</span><span>${saveState==='saved'?t('saved'):t('saving')}</span><span class="sp"></span><button id="zOut">−</button><input type="range" id="zR" min="50" max="250" step="10" value="${Math.round(ui.zoom*100)}"><button id="zIn">+</button><span>${Math.round(ui.zoom*100)}٪</span>`;$('#zR').oninput=e=>setZoom(+e.target.value/100);$('#zIn').onclick=()=>setZoom(ui.zoom+.1);$('#zOut').onclick=()=>setZoom(ui.zoom-.1);return;}
+function status(o){if(o)lastCaret=o;if(ui.view==='geo'||ui.view==='plot'||ui.view==='ws'){$('#status').innerHTML=`<span>${ic(ui.view==='geo'?'pen':ui.view==='plot'?'func':'sheet',13)}</span><span>${t(ui.view==='geo'?'tabGeo':ui.view==='plot'?'tabPlot':'tabWs')}</span><span>${saveState==='saved'?t('saved'):t('saving')}</span>`;return;}
+  if(ui.view==='doc'){const s=D.stats();$('#status').innerHTML=`<span>${ic('text',13)}</span><span>${t('tabDoc')}</span><span>${t('words')}: ${s.words}</span><span>${t('pagesW')}: ≈${s.pages}</span><span>${saveState==='saved'?t('saved'):t('saving')}</span><span class="sp"></span><button id="zOut">−</button><input type="range" id="zR" min="50" max="250" step="10" value="${Math.round(ui.zoom*100)}"><button id="zIn">+</button><span>${Math.round(ui.zoom*100)}٪</span>`;$('#zR').oninput=e=>setZoom(+e.target.value/100);$('#zIn').onclick=()=>setZoom(ui.zoom+.1);$('#zOut').onclick=()=>setZoom(ui.zoom-.1);return;}
   $('#status').innerHTML=`<span>${ic('sigma',13)}</span><span>${eq.rtl?t('dirAr'):t('dirEn')}</span><span class="hide-sm">${t('digits')}: ${eq.dig==='h'?'٠١٢':eq.dig==='p'?'۰۱۲':'012'}</span>
   <span class="hide-sm">${t('caretAt')}: ${lastCaret.c}/${lastCaret.n}</span><span>${saveState==='saved'?t('saved'):saveState==='pending'?t('saving'):t('savedLocal')}</span>
   <span class="sp"></span><button id="zOut" title="${t('zoomOut')}">−</button><input type="range" id="zR" min="50" max="250" step="10" value="${Math.round(ui.zoom*100)}" aria-label="${t('zoom')}"><button id="zIn" title="${t('zoomIn')}">+</button><span>${Math.round(ui.zoom*100)}٪</span>`;
@@ -291,9 +369,9 @@ function editItem(it){editId=it.id;W.setEditId(it.id);eq.fq=it.q||'';eq.fx=it.te
 function endEdit(clear){editId=null;W.setEditId(null);if(clear)clearFields();setAddLabel();}
 function clearFields(){eq.fq='';eq.fx='';eq.fa='';$('#fq').value='';saveEq();ed.reset();syncCode();setAddLabel();}
 function setAddLabel(){$('#addBtn').innerHTML=ic(editId!=null?'check':'listPlus',17)+t(editId!=null?'updWs':'addWs');$('#cancelEdit').classList.toggle('hidden',editId==null);}
-function setView(v){const was=ui.view;ui.view=v;saveUi();$$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#eqView').classList.toggle('hidden',v!=='eq');$('#wsView').classList.toggle('hidden',v!=='ws');$('#docView').classList.toggle('hidden',v!=='doc');
+function setView(v){const was=ui.view;ui.view=v;saveUi();$('#app').classList.toggle('labmode',v==='geo'||v==='plot');$$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#eqView').classList.toggle('hidden',v!=='eq');$('#wsView').classList.toggle('hidden',v!=='ws');$('#docView').classList.toggle('hidden',v!=='doc');$('#geoView').classList.toggle('hidden',v!=='geo');$('#plotView').classList.toggle('hidden',v!=='plot');
   if(v==='doc'&&ui.rtab!=='doc'){ui.prevTab=ui.rtab;ui.rtab='doc';renderRibbon();}else if(v!=='doc'&&ui.rtab==='doc'){ui.rtab=ui.prevTab&&ui.prevTab!=='doc'?ui.prevTab:'basic';renderRibbon();}
-  if(v==='ws')W.renderWs();else if(v==='doc'){D.applySetup();}else ed.draw();syncDocBtns();renderProps();status();}
+  if(v==='ws')W.renderWs();else if(v==='doc'){D.applySetup();}else if(v==='geo'){GEO.draw();}else if(v==='plot'){PL.draw();}else ed.draw();syncLabBtns();syncDocBtns();renderProps();status();}
 function ensureDoc(){if(ui.view!=='doc')setView('doc');}
 // equations travel between the equation editor and the document
 function syncDocBtns(){const edit=docTarget&&docTarget.span;$('#docInline').innerHTML=ic('sigma',16)+t(edit?'docUpdate':'docInsInline');$('#docBlock').classList.toggle('hidden',!!edit);$('#docBlock').innerHTML=ic('alignR',16)+t('docInsBlock');}
@@ -394,12 +472,20 @@ function syncWhich(){const w=$('#which');const s=ed.fid==='fa'?t('ansHint'):'';w
 function refreshAll(){syncWhich();syncDocBtns();apply();renderMenus();renderRibbon();renderKb();renderSide();renderProps();setAddLabel();status();
   $$('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===lang));$$('#fSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===ed.fid));
   $('#fq').value=eq.fq||'';['tglL','tglR','focusBtn','fullBtn','vUndo','vRedo','kbBtn'].forEach(id=>{const m={tglL:'panelL',tglR:'panelR',focusBtn:'focus',fullBtn:'max',vUndo:'undo',vRedo:'redo',kbBtn:'keyboard'};$('#'+id).innerHTML=ic(m[id]);});
-  $('#kbBtn').classList.toggle('on',ui.kb);ed.draw();if(ui.view==='ws')W.renderWs();}
+  $('#kbBtn').classList.toggle('on',ui.kb);ed.draw();if(ui.view==='ws')W.renderWs();
+  const icm={gUndo:'undo',gRedo:'redo',gZin:'zoomIn',gZout:'zoomOut',gHome:'focus',pZin:'zoomIn',pZout:'zoomOut',pHome:'focus'};for(const [id,n] of Object.entries(icm)){const b=$('#'+id);if(b)b.innerHTML=ic(n);}
+  $$('#geoTools [data-t]').forEach(b=>{const tl=GEO.TOOL_LIST.find(x=>x[0]===b.dataset.t);if(tl){b.title=t(tl[1]);b.querySelector('span').textContent=t(tl[1]);}});
+  if($('#plotHelp'))$('#plotHelp').innerHTML=t('plotHelp');syncLabBtns();if(ui.view==='geo')GEO.draw();if(ui.view==='plot')PL.draw();}
 
 /* ---------- start ---------- */
 $('#wsView').innerHTML=WS_HTML;
 W.initWorksheet({toast,saveFile,editItem,endEdit:()=>endEdit(false),onWsChange:()=>queueProjectSave()});W.wireWorksheet();
-$('#docView').innerHTML=D.DOC_HTML;D.initDoc({zoom:()=>ui.zoom,onChange:()=>queueProjectSave(),onStats:()=>{if(ui.view==='doc')status();},onSelect:()=>renderDocProps(),onCaret:()=>{if(ui.view==='doc')renderDocProps();},editEquation:s=>editDocEq(s),pageSetup:()=>pageSetupDialog()});D.wireDoc();
+$('#docView').innerHTML=D.DOC_HTML;D.initDoc({zoom:()=>ui.zoom,onChange:()=>queueProjectSave(),onStats:()=>{if(ui.view==='doc')status();},onSelect:()=>renderDocProps(),onCaret:()=>{if(ui.view==='doc')renderDocProps();},editEquation:s=>editDocEq(s),editLab:img=>editLab(img),pageSetup:()=>pageSetupDialog()});D.wireDoc();
+$('#geoView').innerHTML=GEO.GEO_HTML();GEO.initGeo({toast,prompt:promptDialog,onChange:()=>queueProjectSave(),onSelect:()=>{if(ui.view==='geo')renderGeoProps();}});GEO.wireGeo();
+$('#gShapes').onclick=shapesDialog;$('#gTf').onclick=transformDialog;$('#gPts').onclick=coordPtsDialog;$('#gDoc').onclick=()=>labToDoc('geo');$('#gWs').onclick=()=>labToWs('geo');
+$('#gPng').onclick=()=>GEO.toCanvas(3).toBlob(b=>saveFile('geometry.png',b));$('#gSvg').onclick=()=>saveFile('geometry.svg',new Blob([GEO.toSvg()],{type:'image/svg+xml'}));
+$('#plotView').innerHTML=PL.PLOT_HTML;PL.initPlot({onChange:()=>queueProjectSave(),tableDialog:valueTableDialog});PL.wirePlot();
+$('#pDoc').onclick=()=>labToDoc('plot');$('#pPng').onclick=()=>PL.toCanvas(3).toBlob(b=>saveFile('graph.png',b));$('#pSvg').onclick=()=>saveFile('graph.svg',new Blob([PL.toSvg()],{type:'image/svg+xml'}));
 $('#prevPrint').onclick=()=>docPrint();$('#prevPdf').onclick=()=>docPdf();$('#prevDocx').onclick=()=>docDocx();
 $('#docInline').onclick=()=>sendToDoc('inline');$('#docBlock').onclick=()=>sendToDoc('block');
 $('#fileDocImg').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){ensureDoc();D.insertPicture(f);}};
@@ -421,11 +507,11 @@ $('#fileFont').onchange=async e=>{const f=e.target.files[0];e.target.value='';if
 document.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;if(e.key==='F11'){e.preventDefault();toggleFull();return;}if(!mod)return;const k=e.key.toLowerCase();
   if(k==='s'){e.preventDefault();exportProject();}else if(k==='f'&&ui.view==='doc'){e.preventDefault();findDialog();}else if(k==='p'&&ui.view==='doc'){e.preventDefault();docPrint();}else if(k==='='||k==='+'){e.preventDefault();setZoom(ui.zoom+.1);}else if(k==='-'){e.preventDefault();setZoom(ui.zoom-.1);}else if(k==='0'){e.preventDefault();setZoom(1);}
   else if(document.activeElement===document.body&&ui.view==='ws'&&(k==='z'||k==='y')){e.preventDefault();k==='z'?W.wsUndo():W.wsRedo();}});
-const ro=new ResizeObserver(()=>{clearTimeout(ro.t);ro.t=setTimeout(()=>{ed.draw();if(ui.view==='ws')W.renderPages();},100);});ro.observe($('#sheet'));ro.observe($('#center'));
+const ro=new ResizeObserver(()=>{clearTimeout(ro.t);ro.t=setTimeout(()=>{ed.draw();if(ui.view==='ws')W.renderPages();if(ui.view==='geo')GEO.draw();if(ui.view==='plot')PL.draw();},100);});ro.observe($('#sheet'));ro.observe($('#center'));
 applyTheme();applyPanels();setView(ui.view);refreshAll();ed.reset();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ed.draw();renderRibbon();renderKb();if(ui.view==='ws')W.renderPages();});
 loadUserFonts().then(()=>ed.draw());
 if(!projectId)saveProjectNow();
 // offline support where the page is served on its own (GitHub Pages), not inside a sandboxed viewer
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
-window.__hms={ed,eq:()=>eq,W,D,run,setView};
+window.__hms={ed,eq:()=>eq,W,D,GEO,PL,run,setView};
