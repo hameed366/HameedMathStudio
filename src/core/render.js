@@ -41,6 +41,7 @@ export function svgContext(measure){const out=[];let d='';const st={fillStyle:'#
       out.push(`<text x="${n(X)}" y="${n(Y)}" font-family="${esc(f.family)}" font-size="${n(f.size)}" font-weight="${f.weight}" font-style="${f.style}" direction="${st.direction}" text-anchor="${anchor}" dominant-baseline="${st.textBaseline==='middle'?'central':'auto'}" ${style(true)}>${esc(t)}</text>`);},
     strokeText(t,X,Y){const f=parseFont(st.font);let anchor=st.textAlign==='center'?'middle':(st.textAlign==='right'||st.textAlign==='end')?'end':'start';if(st.direction==='rtl'&&anchor!=='middle')anchor=anchor==='end'?'start':'end';
       out.push(`<text x="${n(X)}" y="${n(Y)}" font-family="${esc(f.family)}" font-size="${n(f.size)}" font-weight="${f.weight}" direction="${st.direction}" text-anchor="${anchor}" dominant-baseline="${st.textBaseline==='middle'?'central':'auto'}" fill="none" stroke="${st.strokeStyle}" stroke-width="${n(st.lineWidth)}" stroke-linejoin="round">${esc(t)}</text>`);},
+    mirrorText(t,X,Y,c){const f=parseFont(st.font);out.push(`<text transform="translate(${n(2*c)} 0) scale(-1 1)" x="${n(X)}" y="${n(Y)}" font-family="${esc(f.family)}" font-size="${n(f.size)}" font-weight="${f.weight}" ${style(true)}>${esc(t)}</text>`);},
     fillRect(X,Y,W,H){out.push(`<rect x="${n(X)}" y="${n(Y)}" width="${n(W)}" height="${n(H)}" ${style(true)}/>`);},
     strokeRect(X,Y,W,H){out.push(`<rect x="${n(X)}" y="${n(Y)}" width="${n(W)}" height="${n(H)}" ${style(false)}/>`);},
     clearRect(){},beginPath(){d='';},closePath(){d+='Z';},

@@ -131,7 +131,10 @@ function mLayout(n,fs,x,rtl){
       const v=n.t==='txt'?n.v:mSym(n.v,rtl),arab=/[\u0600-\u06FF]/.test(v),latinVar=n.t==='sym'&&/^[a-zA-Z]$/.test(v);
       const font=`${latinVar?'italic ':''}${arab?500:400} ${fs}px ${arab?FONT_SERIF:latinVar?'"Times New Roman",Times,serif':FONT}`;
       if(n.t==='sym'&&BIGOP.has(v)){const int=INTS.has(v),f2=fs*(int?1.75:1.45),bf=`400 ${f2}px "Times New Roman",Times,serif`;x.font=bf;const bw=x.measureText(v).width;
-        return {w:bw+fs*.16,a:fs*(int?1.12:1.0),d:fs*(int?.62:.42),big:1,int,draw(X,Y){x.font=bf;x.textBaseline='alphabetic';x.direction='ltr';x.textAlign='left';x.fillText(v,X+fs*.08,Y+fs*(int?.42:.3));}};}
+        return {w:bw+fs*.16,a:fs*(int?1.12:1.0),d:fs*(int?.62:.42),big:1,int,draw(X,Y){x.font=bf;x.textBaseline='alphabetic';x.direction='ltr';x.textAlign='left';const ty=Y+fs*(int?.42:.3);
+          // Arabic: the integral sign is mirrored like the radical
+          if(rtl&&int){const c=X+(bw+fs*.16)/2;if(x.mirrorText)x.mirrorText(v,X+fs*.08,ty,c);else{x.save();x.translate(2*c,0);x.scale(-1,1);x.fillText(v,X+fs*.08,ty);x.restore();}}
+          else x.fillText(v,X+fs*.08,ty);}};}
       if(n.t==='sym'&&(v==='°'||v==='′'||v==='″')){const sf=`400 ${fs*.78}px ${FONT}`;x.font=sf;const dw=x.measureText(v).width;
         return {w:dw+fs*.04,a:fs*.8,d:0,draw(X,Y){x.font=sf;x.textBaseline='alphabetic';x.direction='ltr';x.textAlign='left';x.fillText(v,X+fs*.02,Y-fs*.3);}};}
       x.font=font;const tw=x.measureText(v).width,pad=n.t==='op'?(n.u?fs*.04:fs*.24):n.t==='txt'?fs*.12:fs*.03,rt=arab&&n.t==='txt';
@@ -145,8 +148,8 @@ function mLayout(n,fs,x,rtl){
       const bv=n.b&&(n.b.t==='sym'||n.b.t==='txt')?n.b.v:'';
       if((b.big&&!b.int)||LIMS.has(bv)){const g=fs*.1,w=Math.max(b.w,sup?sup.w:0,sub?sub.w:0);   // ∑ ∏ lim: limits above and below
         return {w,a:b.a+(sup?g+sup.a+sup.d:0),d:b.d+(sub?g+sub.a+sub.d:0),draw(X,Y){b.draw(X+(w-b.w)/2,Y);if(sup)sup.draw(X+(w-sup.w)/2,Y-b.a-g-sup.d);if(sub)sub.draw(X+(w-sub.w)/2,Y+b.d+g+sub.a);}};}
-      if(b.int){const sw=Math.max(sup?sup.w:0,sub?sub.w:0),g=fs*.02;   // ∫: limits beside the top and bottom of the sign
-        return {w:b.w+sw+g,a:Math.max(b.a,sup?b.a*.75+sup.a:0),d:Math.max(b.d,sub?b.d*.8+sub.d:0),draw(X,Y){const bx=rtl?X+sw+g:X,sx=rtl?X:X+b.w+g;b.draw(bx,Y);
+      if(b.int){const sw=Math.max(sup?sup.w:0,sub?sub.w:0),g=fs*.02,o=sw?fs*.22:0;   // ∫: limits beside the top and bottom of the sign, then a gap before the integrand
+        return {w:b.w+sw+g+o,a:Math.max(b.a,sup?b.a*.75+sup.a:0),d:Math.max(b.d,sub?b.d*.8+sub.d:0),draw(X,Y){X=rtl?X+o:X;const bx=rtl?X+sw+g:X,sx=rtl?X:X+b.w+g;b.draw(bx,Y);
           if(sup)sup.draw(rtl?sx+sw-sup.w:sx,Y-b.a*.75);if(sub)sub.draw(rtl?sx+sw-sub.w:sx,Y+b.d*.8);}};}
       const up=Math.max(fs*.42,b.a-ss*.4),dn=fs*.24,sw=Math.max(sup?sup.w:0,sub?sub.w:0),g=fs*.04;
       return {w:b.w+sw+g,a:Math.max(b.a,sup?up+sup.a:0),d:Math.max(b.d,sub?dn+sub.d:0),draw(X,Y){
