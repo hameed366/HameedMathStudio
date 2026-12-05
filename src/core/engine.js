@@ -148,8 +148,8 @@ function mLayout(n,fs,x,rtl){
       const axis=fs*.3,gap=fs*.14,rule=Math.max(1,fs*.06),pad=fs*.14,w=Math.max(nb.w,db.w)+pad*2;
       return {w:w+fs*.1,a:axis+rule/2+gap+nb.d+nb.a,d:Math.max(0,-axis+rule/2+gap+db.a+db.d),draw(X,Y){X+=fs*.05;const ly=Y-axis;
         x.fillRect(X+pad*.35,ly-rule/2,w-pad*.7,rule);nb.draw(X+(w-nb.w)/2,ly-rule/2-gap-nb.d);db.draw(X+(w-db.w)/2,ly+rule/2+gap+db.a);}};}
-    case 'script':{const b=mLayout(n.b,fs,x,rtl),ss=Math.max(fs*.62,7),sup=n.sup?mLayout(n.sup,ss,x,rtl):null,sub=n.sub?mLayout(n.sub,ss,x,rtl):null;
-      const bv=n.b&&(n.b.t==='sym'||n.b.t==='txt')?n.b.v:'';
+    case 'script':{const bv=n.b&&(n.b.t==='sym'||n.b.t==='txt')?n.b.v:'',ltr=rtl&&/^[a-z]+$/.test(bv)&&LIMS.has(bv);   // English lim keeps "x → a" left to right in Arabic too
+      const b=mLayout(n.b,fs,x,rtl),ss=Math.max(fs*.62,7),sup=n.sup?mLayout(n.sup,ss,x,rtl&&!ltr):null,sub=n.sub?mLayout(n.sub,ss,x,rtl&&!ltr):null;
       if((b.big&&!b.int)||LIMS.has(bv)){const g=fs*.1,w=Math.max(b.w,sup?sup.w:0,sub?sub.w:0);   // ∑ ∏ lim: limits above and below
         return {w,a:b.a+(sup?g+sup.a+sup.d:0),d:b.d+(sub?g+sub.a+sub.d:0),draw(X,Y){b.draw(X+(w-b.w)/2,Y);if(sup)sup.draw(X+(w-sup.w)/2,Y-b.a-g-sup.d);if(sub)sub.draw(X+(w-sub.w)/2,Y+b.d+g+sub.a);}};}
       if(b.int){const sw=Math.max(sup?sup.w:0,sub?sub.w:0),g=fs*.02,o=sw?fs*.22:0;   // ∫: limits beside the top and bottom of the sign, then a gap before the integrand
