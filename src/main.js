@@ -54,7 +54,9 @@ function insertTex(tex,plain,label){if(ui.view==='doc'){startDocEq();}if(typeof 
   if(target==='fq'){const F=$('#fq'),a=F.selectionStart??F.value.length;F.value=F.value.slice(0,a)+(plain||tex.replace('|',''))+F.value.slice(F.selectionEnd??a);eq.fq=F.value;saveEq();return;}
   ed.insert(tex);ed.focus();pushRecent(tex,label);}
 function pushRecent(tex,label){recent=[{tex,label:label||''}].concat(recent.filter(r=>r.tex!==tex)).slice(0,30);store.set('hms-recent',recent);if(ui.kbTab==='recent')renderKb();}
-function setDir(r,convert=true){if(r===eq.rtl)return;eq.rtl=r;if(convert){eq.fx=convertDir(eq.fx,r);eq.fa=convertDir(eq.fa,r);}if(!r)eq.dig='w';else if(eq.dig==='w'&&convert)eq.dig='h';saveEq();ed.reset();refreshAll();}
+function setDir(r,convert=true){if(r===eq.rtl)return;eq.rtl=r;
+  // the keyboard follows: numbers and letters tabs switch to the matching set
+  const swap={h:'w',w:'h',ar:'en',en:'ar'};if(swap[ui.kbTab]&&((r&&['w','en'].includes(ui.kbTab))||(!r&&['h','ar'].includes(ui.kbTab))))ui.kbTab=swap[ui.kbTab];if(convert){eq.fx=convertDir(eq.fx,r);eq.fa=convertDir(eq.fa,r);}if(!r)eq.dig='w';else if(eq.dig==='w'&&convert)eq.dig='h';saveEq();ed.reset();refreshAll();}
 function setDig(d,convert){eq.dig=d;if(convert){eq.fx=convertDigits(eq.fx,d);eq.fa=convertDigits(eq.fa,d);ed.reset();}saveEq();refreshAll();}
 
 /* ---------- commands: menus, ribbon and quick access share them ---------- */
@@ -481,7 +483,7 @@ async function loadUserFonts(){for(const f of await idb.all('fonts')){try{const 
 /* ---------- refresh everything after language / direction / project changes ---------- */
 function syncWhich(){const w=$('#which');const s=ed.fid==='fa'?t('ansHint'):'';w.textContent=s;w.classList.toggle('hidden',!s);}
 function refreshAll(){syncWhich();syncDocBtns();apply();renderMenus();renderRibbon();renderKb();renderSide();renderProps();setAddLabel();status();
-  $$('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===lang));$$('#fSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===ed.fid));
+  $$('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===lang));$$('#ctxSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===eq.rtl));const cs=$('#ctxSeg');if(cs){cs.title=t('ctxSym');cs.setAttribute('aria-label',t('ctxSym'));}$$('#fSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===ed.fid));
   $('#fq').value=eq.fq||'';['tglL','tglR','focusBtn','fullBtn','vUndo','vRedo','kbBtn'].forEach(id=>{const m={tglL:'panelL',tglR:'panelR',focusBtn:'focus',fullBtn:'max',vUndo:'undo',vRedo:'redo',kbBtn:'keyboard'};$('#'+id).innerHTML=ic(m[id]);});
   $('#kbBtn').classList.toggle('on',ui.kb);ed.draw();if(ui.view==='ws')W.renderWs();
   const icm={gUndo:'undo',gRedo:'redo',gZin:'zoomIn',gZout:'zoomOut',gHome:'focus',pZin:'zoomIn',pZout:'zoomOut',pHome:'focus',sHome:'focus'};for(const [id,n] of Object.entries(icm)){const b=$('#'+id);if(b)b.innerHTML=ic(n);}
@@ -511,6 +513,8 @@ $('#fileDocImg').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){
 $('#fileDocx').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=await docxToHtml(f);const d=D.getDoc();D.setDoc({...d,html:r.html,setup:{...d.setup,...r.setup},sample:false});setView('doc');queueProjectSave();toast(t('docImported'));}catch(x){console.error(x);toast(t('tImpFail'));}};
 ed.wire();
 $$('#langSeg button').forEach(b=>b.onclick=()=>{setLang(b.dataset.v);refreshAll();});
+// math context (Arabic or English symbols) is set here, separately from the interface language
+$$('#ctxSeg button').forEach(b=>b.onclick=()=>{setDir(b.dataset.v==='1');refreshAll();});
 $('#themeBtn').onclick=()=>run('theme');
 $$('#viewSeg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $$('#fSeg button').forEach(b=>b.onclick=()=>{ed.setField(b.dataset.v);syncWhich();$$('#fSeg button').forEach(x=>x.classList.toggle('on',x===b));ed.focus();renderProps();});

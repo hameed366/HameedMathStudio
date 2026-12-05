@@ -65,5 +65,5 @@ export const KEYS={
   en:[...'xyzabcdmnkpqrstuvfghijl','e'],
   gr:[...'αβγδεθλμπρσφωΔΣΩΦΨΓΛΘ'],
   sym:['\\pm ','\\ne ','\\approx ','\\infty ','\\angle ','\\degree ','\\triangle ','\\perp ','\\parallel ','\\cong ','\\sim ','\\in ','\\notin ','\\subset ','\\cup ','\\cap ','\\emptyset ','\\to ','\\Rightarrow ','\\Leftrightarrow ','\\therefore ','\\%','\\cdot ','\\equiv '],
-  tpl:['\\frac{|}{}','^{|}','_{|}','\\sqrt{|}','\\sqrt[|]{}','\\left\\vert |\\right\\vert ','\\left[|\\right]','\\overline{|}','\\vec{|}','\\lim_{x \\to |} ','\\int_{|}^{} \\,dx','\\sum_{|}^{}',matrixTex('pmatrix',2,2),'\\begin{cases} | \\\\  \\end{cases}','\\log_{|} ','\\binom{|}{}']};
+  tpl:['\\frac{|}{}','^{|}','_{|}','\\sqrt{|}','\\sqrt[|]{}','\\left\\vert |\\right\\vert ','\\left[|\\right]','\\overline{|}','\\vec{|}','\\lim_{x \\to |} ',R(r=>r?'\\int_{|}^{} \\,دس':'\\int_{|}^{} \\,dx'),'\\sum_{|}^{}',matrixTex('pmatrix',2,2),'\\begin{cases} | \\\\  \\end{cases}','\\log_{|} ','\\binom{|}{}']};
 export {D};

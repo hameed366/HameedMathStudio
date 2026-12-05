@@ -91,8 +91,8 @@ function mParse1(src){
     if('+=<>×÷±≤≥≠'.includes(ch))return {t:'op',v:ch};
     return {t:'sym',v:ch};
   }
-  const NUM=/^[0-9٠-٩.٫]+$/,ARL=/^[\u0621-\u064A]+$/;
-  const joins=(p,a,gap)=>p&&p.t==='sym'&&a.t==='sym'&&((NUM.test(p.v)&&NUM.test(a.v))||(!gap&&ARL.test(p.v)&&ARL.test(a.v)));
+  const NUM=/^[0-9٠-٩.٫]+$/,ARL=/^[\u0621-\u064A]+$/,LAT=/^[a-zA-Z]+$/;
+  const joins=(p,a,gap)=>p&&p.t==='sym'&&a.t==='sym'&&((NUM.test(p.v)&&NUM.test(a.v))||(!gap&&ARL.test(p.v)&&ARL.test(a.v))||(!gap&&LAT.test(p.v)&&LAT.test(a.v)));
   function row(end){const c=[];let gap=false,pend=null;
     while(i<s.length&&s[i]!==end){const ch=s[i];
       if(ch===' '){i++;gap=true;continue;}
@@ -102,10 +102,11 @@ function mParse1(src){
       const a=atom();if(!a){gap=false;continue;}
       let pv=c[c.length-1];
       // a cursor inside a number or an Arabic word stays inside it, so the number is not split while typing
-      if(a.t==='caret'&&pv&&pv.t==='sym'&&pv.caretAt==null&&(NUM.test(pv.v)||ARL.test(pv.v))){pend=pv;continue;}
+      if(a.t==='caret'&&pv&&pv.t==='sym'&&pv.caretAt==null&&(NUM.test(pv.v)||ARL.test(pv.v)||LAT.test(pv.v))){pend=pv;continue;}
       if(pend){if(pend===pv&&joins(pv,a,gap)){pv.caretAt=pv.v.length;pv.v+=a.v;pend=null;gap=false;continue;}c.push({t:'caret'});pend=null;pv=c[c.length-1];}
       // keep multi-digit numbers together (they read left to right even in Arabic), and join Arabic letters such as نق
-      if(pv&&pv.t==='sym'&&a.t==='sym'&&((NUM.test(pv.v)&&NUM.test(a.v))||(!gap&&ARL.test(pv.v)&&ARL.test(a.v))))pv.v+=a.v;else c.push(a);
+      // Latin letters typed together (dx, ab) stay one word, so a right-to-left row does not turn dx into xd
+      if(pv&&pv.t==='sym'&&a.t==='sym'&&((NUM.test(pv.v)&&NUM.test(a.v))||(!gap&&ARL.test(pv.v)&&ARL.test(a.v))||(!gap&&LAT.test(pv.v)&&LAT.test(a.v))))pv.v+=a.v;else c.push(a);
       gap=false;}
     if(pend)c.push({t:'caret'});
     // a sign at the start, or after another operator, is a unary sign and sits close to its number
@@ -132,7 +133,7 @@ function mLayout(n,fs,x,rtl){
     {const bs=(rtl?mixedOrder(n.c):n.c).map(k=>mLayout(k,fs,x,rtl));let w=0,a=fs*.5,d=0;for(const b of bs){w+=b.w;a=Math.max(a,b.a);d=Math.max(d,b.d);}
       return {w,a,d,draw(X,Y){let cx=rtl?X+w:X;for(const b of bs){if(rtl){cx-=b.w;b.draw(cx,Y);}else{b.draw(cx,Y);cx+=b.w;}}}};}
     case 'sym':case 'op':case 'txt':{
-      const v=n.t==='txt'?n.v:mSym(n.v,rtl),arab=/[\u0600-\u06FF]/.test(v),latinVar=n.t==='sym'&&/^[a-zA-Z]$/.test(v);
+      const v=n.t==='txt'?n.v:mSym(n.v,rtl),arab=/[\u0600-\u06FF]/.test(v),latinVar=n.t==='sym'&&/^[a-zA-Z]+$/.test(v);
       const font=`${latinVar?'italic ':''}${arab?500:400} ${fs}px ${arab?FONT_SERIF:latinVar?'"Times New Roman",Times,serif':FONT}`;
       if(n.t==='sym'&&BIGOP.has(v)){const int=INTS.has(v),f2=fs*(int?1.75:1.45),bf=`400 ${f2}px "Times New Roman",Times,serif`;x.font=bf;const bw=x.measureText(v).width;
         return {w:bw+fs*.16,a:fs*(int?1.12:1.0),d:fs*(int?.62:.42),big:1,int,draw(X,Y){x.font=bf;x.textBaseline='alphabetic';x.direction='ltr';x.textAlign='left';const ty=Y+fs*(int?.42:.3);
@@ -219,7 +220,9 @@ function mLayout(n,fs,x,rtl){
 function mathLayout(tex,fs,ctx,rtl){return mLayout(mParse(tex),fs,ctx,rtl);}
 const VMAP={x:'س',y:'ص',z:'ع',n:'ن',m:'م',k:'ك',l:'ل',a:'أ',b:'ب',c:'ج'};
 function convertDir(tex,toRtl){const inv=Object.fromEntries(Object.entries(VMAP).map(([a,b])=>[b,a]));
-  return String(tex||'').replace(/\\[a-zA-Z]+|[0-9٠-٩]|[a-zA-Z]|[\u0600-\u06FF]/g,t=>{if(t[0]==='\\')return t;
+  // the differential d (dx, dy, d/dx, d²y) becomes د and back, so ∫ … dx turns into ∫ … دس
+  let t0=String(tex||'');t0=toRtl?t0.replace(/(^|[^a-zA-Z\\])d(?=[xyztnmk]|\^|\})/g,'$1د').replace(/(^|[^a-zA-Z\\])f(?=\(|\\left\(|\\prime)/g,'$1د'):t0.replace(/د(?=[سصعنمكت]|\^|\})/g,'d').replace(/د(?=\(|\\left\(|\\prime)/g,'f');   // f(x) ↔ د(س)
+  return t0.replace(/\\[a-zA-Z]+|[0-9٠-٩]|[a-zA-Z]|[\u0600-\u06FF]/g,t=>{if(t[0]==='\\')return t;
     if(toRtl)return /[0-9]/.test(t)?AR[t]:VMAP[t]||t;
     return /[٠-٩]/.test(t)?String(AR.indexOf(t)):inv[t]||t;});}
 // each entry: [what the button shows, LaTeX for an equation, plain characters for text]  — «|» marks where the cursor lands

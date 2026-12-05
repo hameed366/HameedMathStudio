@@ -1,6 +1,6 @@
 const tabEn={'يوناني':'Greek','علاقات وأسهم':'Relations','مجموعات ومنطق':'Sets & logic','دوال وتفاضل':'Functions','هندسة':'Geometry','فيزياء':'Physics','كيمياء':'Chemistry','العناصر':'Elements','الثوابت':'Constants'};
 export const STR2={tabEn,
- tabExam:['الاختبارات','Tests'],openExam:['استوديو الاختبارات والمذكرات','Test & notes studio'],stBank:['بنك الأسئلة','Question bank'],stExam:['الاختبار','Exam'],stPrev:['المعاينة','Preview'],
+ ctxSym:['سياق الرموز','Math symbols'],tabExam:['الاختبارات','Tests'],openExam:['استوديو الاختبارات والمذكرات','Test & notes studio'],stBank:['بنك الأسئلة','Question bank'],stExam:['الاختبار','Exam'],stPrev:['المعاينة','Preview'],
  examSideHint:['أضف أسئلتك إلى البنك مرة واحدة، ثم ابنِ منها الاختبارات وأوراق العمل والمذكرات. تخرج نسخة الطالب والنسخة المحلولة ونموذج الإجابة وجدول المواصفات من الاختبار نفسه، وتُخلط النماذج دون تكرار الأسئلة.','Add questions to the bank once, then build tests, worksheets and notes from it. The student copy, solved copy, answer key and specification table all come from the same exam.'],
  tabSolid:['المجسمات','Solids'],tabStats:['الإحصاء','Statistics'],openSolid:['مختبر المجسمات','3D solids lab'],openStats:['مختبر الإحصاء والاحتمالات','Statistics & probability lab'],
  solStepsDoc:['الحل إلى المستند','Solution to document'],

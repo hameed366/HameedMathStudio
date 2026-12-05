@@ -345,3 +345,4 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 @media (max-width:1100px){.shell.examview .studio{padding:6px;gap:8px}
   .studio .stabs{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0}.studio .stabs button{min-height:46px;font-size:16px}
   .shell.examview .spane{border-radius:12px;padding:10px 8px}}
+.ctxseg button{font-weight:700;min-width:64px}.frow{flex-wrap:wrap;gap:6px}

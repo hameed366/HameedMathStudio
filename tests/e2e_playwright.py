@@ -264,6 +264,13 @@ async def main():
         await pg.click('#xAuto');await pg.wait_for_timeout(300);await pg.select_option('[data-k=unit]','الوحدة ٢');await pg.fill('[data-k=count]','5');await pg.click('.sdfoot .btn.pri');await pg.wait_for_timeout(600)
         ex=await pg.evaluate("window.__hms.SX.getExam().sections.flatMap(s=>s.qids).length");ok('auto-pick takes only what the bank has (2 of 5)',ex==2,ex)
         await pg.evaluate("window.__hms.setView('eq')")
+        # math context is separate from the interface language
+        await pg.evaluate("window.__hms.setView('eq')");await pg.click('#langSeg [data-v=en]');await pg.wait_for_timeout(300)
+        ok('interface language leaves the math context alone',await pg.evaluate("window.__hms.eq().rtl")==True)
+        await pg.evaluate(r"""()=>{const h=window.__hms;h.eq().fx='\\int س \\,دس';}""");await pg.click('#ctxSeg [data-v="0"]');await pg.wait_for_timeout(300)
+        ok('math context switch: دس becomes dx',await pg.evaluate("window.__hms.eq().fx")=='\\int x \\,dx',await pg.evaluate("window.__hms.eq().fx"))
+        await pg.click('#ctxSeg [data-v="1"]');await pg.click('#langSeg [data-v=ar]');await pg.wait_for_timeout(300)
+        ok('back to Arabic symbols',await pg.evaluate("window.__hms.eq().fx")=='\\int س \\,دس')
         # library, projects
         await pg.click('#sheet');await pg.keyboard.type('7')
         await pg.evaluate("window.__hms.run('libSave')");ok('saved to library',await pg.locator('#sideBody .libi').count()>=1)
