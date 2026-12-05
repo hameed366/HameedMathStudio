@@ -4,7 +4,7 @@
 import {eqCanvas} from '../core/render.js';
 import {figCanvas,openDrawFor} from '../worksheet/worksheet.js';
 import {store} from '../core/store.js';
-import {t,lang} from '../i18n.js';
+import {t} from '../i18n.js';
 import {AR} from '../core/engine.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -95,7 +95,7 @@ export function applySetup(){const s=doc.setup,{W,H}=pageSize(),P=$('#docPage');
   $('#docWm').textContent=s.watermark||'';$('#docWm').classList.toggle('hidden',!s.watermark);
   zoom();}
 export function zoom(){const P=$('#docPage');if(!P)return;const z=api.zoom?api.zoom():1;P.style.transform=`scale(${z})`;P.style.transformOrigin=doc.setup.dir==='rtl'?'top right':'top left';
-  const {W,H}=pageSize();$('#docScroll').style.setProperty('--zh',(Math.max(H,P.offsetHeight)*z+40)+'px');}
+  const {H}=pageSize();$('#docScroll').style.setProperty('--zh',(Math.max(H,P.offsetHeight)*z+40)+'px');}
 const dnum=(n,s=doc.setup)=>s.dir==='rtl'&&s.dig==='h'?String(n).replace(/[0-9]/g,d=>AR[d]):String(n);
 function fill(tpl,page,pages,s=doc.setup){const d=new Date();return String(tpl||'').replace(/\{page\}/g,dnum(page,s)).replace(/\{pages\}/g,dnum(pages,s)).replace(/\{date\}/g,dnum(d.toLocaleDateString(s.dir==='rtl'?'ar-KW-u-nu-latn':'en-GB'),s)).replace(/\{title\}/g,doc.title||'');}
 function mountBody(){const b=body();if(!b)return;b.innerHTML=doc.html||'<p><br></p>';renderAllEq();applySetup();}

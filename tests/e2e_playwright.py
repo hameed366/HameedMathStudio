@@ -3,9 +3,9 @@ Run: python3 tests/e2e_playwright.py   (needs: pip install playwright; a Chrome/
 import asyncio,os,sys,json,zipfile,re
 from playwright.async_api import async_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-F='file://'+os.path.join(ROOT,'dist-single','index.html')
+F='file://'+(os.path.abspath(sys.argv[1]) if len(sys.argv)>1 else os.path.join(ROOT,'dist-single','index.html'))
 OUT=os.path.join(ROOT,'tests','out');os.makedirs(OUT,exist_ok=True)
-CHROME=os.environ.get('CHROME','/usr/bin/google-chrome')
+CHROME=os.environ.get('CHROME') or ('/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)   # CI uses Playwright's own Chromium
 results=[]
 def ok(name,cond,info=''):results.append((name,bool(cond),info));print(('PASS ' if cond else 'FAIL ')+name+(' — '+str(info) if info else ''))
 async def dl(pg,click,timeout=20000):

@@ -32,7 +32,7 @@ export function thumb(cv,tex,rtl,{fs=20,maxW=260,maxH=0,minW=40,minH=28,dig,colo
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function parseFont(f){const m=String(f).match(/^\s*(italic\s+)?(\d{3}|bold|normal)?\s*([\d.]+)px\s+(.+)$/);return m?{style:m[1]?'italic':'normal',weight:m[2]||'400',size:+m[3],family:m[4]}:{style:'normal',weight:'400',size:16,family:'sans-serif'};}
 export function svgContext(measure){const out=[];let d='';const st={fillStyle:'#000',strokeStyle:'#000',lineWidth:1,font:'16px sans-serif',textAlign:'left',direction:'ltr',textBaseline:'alphabetic',globalAlpha:1,lineCap:'butt',lineJoin:'miter',dash:[]};
-  const stack=[];const n=v=>Math.round(v*100)/100;let cx=0,cy=0;
+  const stack=[];const n=v=>Math.round(v*100)/100;let _cx=0,_cy=0;
   const style=(fill)=>fill?`fill="${st.fillStyle}"${st.globalAlpha<1?` fill-opacity="${st.globalAlpha}"`:''}`:`fill="none" stroke="${st.strokeStyle}" stroke-width="${n(st.lineWidth)}" stroke-linecap="${st.lineCap}" stroke-linejoin="${st.lineJoin}"${st.dash.length?` stroke-dasharray="${st.dash.map(n).join(' ')}"`:''}${st.globalAlpha<1?` stroke-opacity="${st.globalAlpha}"`:''}`;
   const ctx={save(){stack.push({...st,dash:[...st.dash]});},restore(){const s=stack.pop();if(s)Object.assign(st,s);},
     measureText(t){measure.font=st.font;return measure.measureText(t);},
@@ -45,9 +45,9 @@ export function svgContext(measure){const out=[];let d='';const st={fillStyle:'#
     fillRect(X,Y,W,H){out.push(`<rect x="${n(X)}" y="${n(Y)}" width="${n(W)}" height="${n(H)}" ${style(true)}/>`);},
     strokeRect(X,Y,W,H){out.push(`<rect x="${n(X)}" y="${n(Y)}" width="${n(W)}" height="${n(H)}" ${style(false)}/>`);},
     clearRect(){},beginPath(){d='';},closePath(){d+='Z';},
-    moveTo(X,Y){d+=`M${n(X)} ${n(Y)}`;cx=X;cy=Y;},lineTo(X,Y){d+=`L${n(X)} ${n(Y)}`;cx=X;cy=Y;},
-    quadraticCurveTo(a,b,X,Y){d+=`Q${n(a)} ${n(b)} ${n(X)} ${n(Y)}`;cx=X;cy=Y;},
-    bezierCurveTo(a,b,c2,d2,X,Y){d+=`C${n(a)} ${n(b)} ${n(c2)} ${n(d2)} ${n(X)} ${n(Y)}`;cx=X;cy=Y;},
+    moveTo(X,Y){d+=`M${n(X)} ${n(Y)}`;_cx=X;_cy=Y;},lineTo(X,Y){d+=`L${n(X)} ${n(Y)}`;_cx=X;_cy=Y;},
+    quadraticCurveTo(a,b,X,Y){d+=`Q${n(a)} ${n(b)} ${n(X)} ${n(Y)}`;_cx=X;_cy=Y;},
+    bezierCurveTo(a,b,c2,d2,X,Y){d+=`C${n(a)} ${n(b)} ${n(c2)} ${n(d2)} ${n(X)} ${n(Y)}`;_cx=X;_cy=Y;},
     arc(X,Y,r,a0,a1){const full=Math.abs(a1-a0)>=Math.PI*2-1e-6;const p=(a)=>[X+r*Math.cos(a),Y+r*Math.sin(a)];const [sx,sy]=p(a0);d+=(d?'L':'M')+`${n(sx)} ${n(sy)}`;
       if(full){const [mx,my]=p(a0+Math.PI);d+=`A${n(r)} ${n(r)} 0 1 1 ${n(mx)} ${n(my)}A${n(r)} ${n(r)} 0 1 1 ${n(sx)} ${n(sy)}`;}
       else{const [ex,ey]=p(a1);d+=`A${n(r)} ${n(r)} 0 ${Math.abs(a1-a0)>Math.PI?1:0} 1 ${n(ex)} ${n(ey)}`;}},

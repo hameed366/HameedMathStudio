@@ -5,7 +5,7 @@ import {fmtNum,fmtPoint,vis} from '../math/expr.js';
 import {drawAxes,toS,toW,niceStep} from './axes.js';
 import {svgContext} from '../core/render.js';
 import {store} from '../core/store.js';
-import {t,lang} from '../i18n.js';
+import {t} from '../i18n.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AR_NAMES=['أ','ب','جـ','د','هـ','و','ز','ح','ط','ي','ك','ل','م','ن','س','ع','ف','ص','ق','ر'],EN_NAMES='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -179,7 +179,7 @@ function finish(){const p=pending;pending=[];ghost=null;
     case 'mid':addRaw(G,{type:'mid',a:p[0],b:p[1]});break;
     case 'perp':case 'par':addRaw(G,{type:tool,p:p[0],l:p[1],dash:false});break;
     case 'bisector':addRaw(G,{type:'bisector',a:p[0],v:p[1],b:p[2]});addRaw(G,{type:'angle',a:p[0],v:p[1],b:p[2],marks:1});break;
-    case 'pbis':{addRaw(G,{type:'pbis',a:p[0],b:p[1],dash:true});const m=addRaw(G,{type:'mid',a:p[0],b:p[1]});const s=G.objs.find(o=>o.type==='segment'&&((o.a===p[0]&&o.b===p[1])||(o.a===p[1]&&o.b===p[0])));if(s)s.ticks=1;break;}
+    case 'pbis':{addRaw(G,{type:'pbis',a:p[0],b:p[1],dash:true});addRaw(G,{type:'mid',a:p[0],b:p[1]});const s=G.objs.find(o=>o.type==='segment'&&((o.a===p[0]&&o.b===p[1])||(o.a===p[1]&&o.b===p[0])));if(s)s.ticks=1;break;}
     case 'median':{const L=byId(p[1]);if(!L||!L.a)break;const m=addRaw(G,{type:'mid',a:L.a,b:L.b});addRaw(G,{type:'segment',a:p[0],b:m,dash:true});break;}
     case 'altitude':{const f=addRaw(G,{type:'foot',p:p[0],l:p[1]});addRaw(G,{type:'segment',a:p[0],b:f,dash:true});const L=byId(p[1]);if(L&&L.a)addRaw(G,{type:'angle',a:p[0],v:f,b:L.a});break;}
     case 'tangent':{const C=byId(p[0]);addRaw(G,{type:'segment',a:C.c,b:p[1],dash:true});const r=G.objs[G.objs.length-1].id;addRaw(G,{type:'perp',p:p[1],l:r});break;}
@@ -194,7 +194,7 @@ const parseNum=v=>parseFloat(String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨
 function removeObj(id){const dead=new Set([id]);let grew=true;while(grew){grew=false;for(const o of G.objs){if(dead.has(o.id))continue;const refs=[o.a,o.b,o.c,o.p,o.v,o.l,o.l1,o.l2,o.src,o.o,o.d1,o.d2,o.tf&&o.tf.c,o.tf&&o.tf.line,...(o.pts||[])];if(refs.some(r=>r&&dead.has(r))){dead.add(o.id);grew=true;}}}
   G.objs=G.objs.filter(o=>!dead.has(o.id));selIds.forEach(s=>{if(dead.has(s))selIds.delete(s);});}
 /* ---------- figures from stated measures (drawn true to them) ---------- */
-export function buildShape(kind,v){commit();const a0=addRaw(G,{type:'point',x:G.coord?0:-2,y:G.coord?0:-1.5});const P2=(o,len,turn,d1,d2)=>addRaw(G,{type:'ppoint',o,len,turn,d1,d2});const ang=[];let pts=[];
+export function buildShape(kind,v){commit();const a0=addRaw(G,{type:'point',x:G.coord?0:-2,y:G.coord?0:-1.5});const P2=(o,len,turn,d1,d2)=>addRaw(G,{type:'ppoint',o,len,turn,d1,d2});let pts=[];
   const tri=(c,Adeg,b)=>{const B=P2(a0,c,0),C=P2(a0,b,Adeg);pts=[a0,B,C];};
   switch(kind){
     case 'sss':{const {a,b,c}=v;const A=Math.acos((b*b+c*c-a*a)/(2*b*c))/RAD;if(!isFinite(A)){toastBad();G.objs.pop();return;}tri(c,A,b);break;}

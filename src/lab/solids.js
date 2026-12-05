@@ -3,8 +3,8 @@
    vertex names and dimension lines kept off the edges; cross-sections with their area; nets; volume and surface area
    written as law → substitution → result with the math typesetter. */
 import {thumb,svgContext} from '../core/render.js';
-import {fmtNum,vis} from '../math/expr.js';
-import {store} from '../core/store.js';
+import {fmtNum} from '../math/expr.js';
+import {store,shape} from '../core/store.js';
 import {lang} from '../i18n.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -31,7 +31,7 @@ const tx=(a,e)=>lang==='ar'?a:e;           // interface text
 const sx=(a,e)=>ar()?a:e;                   // text drawn in the figure and the results
 const unitName=()=>{const u=(S&&S.unit)||'سم';if(ar())return u;return {'سم':'cm','م':'m','مم':'mm','كم':'km'}[u]||u;};
 export function getSolids(){return JSON.parse(JSON.stringify(S));}
-export function setSolids(s){S=Object.assign(SAMPLE(),s&&s.kind?JSON.parse(JSON.stringify(s)):{});normalize();renderSide();draw();}
+export function setSolids(s){S=shape(s&&s.kind?JSON.parse(JSON.stringify(s)):null,SAMPLE());S.ar=s&&typeof s.ar==='boolean'?s.ar:null;normalize();renderSide();draw();}
 const save=()=>{store.set('hms-solids',S);api.onChange&&api.onChange();};
 function normalize(){const p=S.p,c=(v,lo,hi,d)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d;};
   p.a=c(p.a,.1,1e4,5);p.b=c(p.b,.1,1e4,3);p.c=c(p.c,.1,1e4,4);p.h=c(p.h,.1,1e4,6);p.r=c(p.r,.1,1e4,3);p.h2=c(p.h2,.1,1e4,4);p.n=Math.round(c(p.n,3,12,3));p.np=Math.round(c(p.np,3,12,4));
@@ -95,7 +95,7 @@ function camera(M){const v=S.view,yaw=v.yaw*PI/180,pit=v.pitch*PI/180,cy=Math.co
   if(!v.persp)return {proj:p=>{const q=rot(p);return [q[0],-q[2],q[1]];},dir:()=>sub(inv([0,1,0]),inv([0,0,0])),depth:p=>rot(p)[1]};
   const eye=inv(eyeR);return {proj:p=>{const q=rot(p),f=D/(D+q[1]);return [q[0]*f,-q[2]*f,q[1]];},dir:p=>sub(p,eye),depth:p=>len(sub(p,eye))};}
 /* ---------- drawing ---------- */
-const INK='#14203a',FILL='#dfe7f7',GOLD='#c9a227';
+const INK='#14203a',FILL='#dfe7f7';
 function fit(M,cam,W,H,pad){const P=M.V.map(cam.proj);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
   const k=Math.min((W-2*pad)/Math.max(1e-6,x1-x0),(H-2*pad)/Math.max(1e-6,y1-y0))*(S.view.zoom||1),cx=(x0+x1)/2,cy=(y0+y1)/2;
   return p=>{const q=cam.proj(p);return [W/2+(q[0]-cx)*k,H/2+(q[1]-cy)*k,q[2]];};}
@@ -313,7 +313,7 @@ export const SOLID_HTML=`<div class="lab plotlab sollab">
       <button class="btn sm" id="sPng">PNG</button><button class="btn sm" id="sSvg">SVG</button><button class="btn sm" id="sWs" data-i="toWs">إلى ورقة العمل</button><button class="btn sm" id="sEqDoc" data-i="solStepsDoc">الحل إلى المستند</button><button class="btn sm pri" id="sDoc" data-i="toDoc">إلى المستند</button></div>
     <div class="lcanvas"><canvas id="solC"></canvas><div class="ghint" id="solHint"></div></div>
     <div class="ana solres" id="solRes"></div></div></div>`;
-export function initSolids(a){api=a;S=Object.assign(SAMPLE(),store.get('hms-solids',null)||{});normalize();}
+export function initSolids(a){api=a;const sv=store.get('hms-solids',null);S=shape(sv,SAMPLE());S.ar=sv&&typeof sv.ar==='boolean'?sv.ar:null;normalize();}
 export function wireSolids(){wireCanvas();renderSide();
   $('#sRotL').onclick=()=>rotate(-15,0);$('#sRotR').onclick=()=>rotate(15,0);$('#sRotU').onclick=()=>rotate(0,10);$('#sRotD').onclick=()=>rotate(0,-10);$('#sHome').onclick=resetView;hint();}
 export function hint(){const h=$('#solHint');if(h)h.textContent=tx('اسحب لتدوير المجسم · العجلة أو إصبعان للتكبير','Drag to rotate · wheel or two fingers to zoom');}

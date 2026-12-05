@@ -1,4 +1,6 @@
 /* Hameed Math Studio Pro — application shell */
+import {installErrorLog,runDiagnostics,reportText,backup,repair,errorLog,VERSION} from './core/diagnostics.js';
+installErrorLog();   // record uncaught errors from the very start
 import './fonts.css';
 import './styles.css';
 import {SYM_TABS,CONSTS,GREEK_TEX,MED,convertDir,setFonts} from './core/engine.js';
@@ -20,6 +22,10 @@ import * as PL from './lab/plot.js';
 import * as SO from './lab/solids.js';
 import * as SL from './lab/statlab.js';
 import * as SX from './studio/studio.js';
+import {mathLayout} from './core/engine.js';
+import {median} from './math/stats.js';
+import {parse as exprParse,compile as exprCompile} from './math/expr.js';
+import {zeros as fZeros} from './math/analysis.js';
 import {STR2} from './strings2.js';
 addStrings(STR2);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -73,7 +79,7 @@ const CMD={
   fullscreen:{ic:'max',sc:'F11',run:()=>toggleFull()},focusMode:{ic:'focus',run:()=>{$('#app').classList.toggle('focus');ed.draw();}},
   toggleLeft:{ic:'panelL',run:()=>togglePanel('L')},toggleRight:{ic:'panelR',run:()=>togglePanel('R')},toggleKb:{ic:'keyboard',run:()=>{ui.kb=!ui.kb;saveUi();renderKb();}},
   theme:{ic:'moon',run:()=>{ui.theme=ui.theme==='dark'?'light':'dark';saveUi();applyTheme();}},
-  settings:{ic:'settings',run:()=>settingsDialog()},shortcuts:{ic:'command',run:()=>shortcutsDialog()},keysHelp:{ic:'keyboard',run:()=>keysDialog()},about:{ic:'info',run:()=>aboutDialog()},
+  settings:{ic:'settings',run:()=>settingsDialog()},diagnostics:{ic:'shield',run:()=>diagDialog()},shortcuts:{ic:'command',run:()=>shortcutsDialog()},keysHelp:{ic:'keyboard',run:()=>keysDialog()},about:{ic:'info',run:()=>aboutDialog()},
   exPng:{ic:'image',run:async()=>{const c=need();if(c)saveFile(fileBase()+'.png',(await eqPng(c,opt)).blob);}},
   exJpg:{ic:'image',run:async()=>{const c=need();if(c)saveFile(fileBase()+'.jpg',(await eqJpg(c,opt)).blob);}},
   exSvg:{ic:'pen',run:()=>{const c=need();if(c)saveFile(fileBase()+'.svg',new Blob([eqSvg(c,opt)],{type:'image/svg+xml'}));}},
@@ -93,7 +99,7 @@ const MENUS=[['mFile',['newProject','openProject','saveProject','-','importLatex
   ['mEdit',['undo','redo','-','copyImg','copyTex','copyMathML','paste','-','selectAll','clearEq','find','-','libSave']],
   ['mView',['zoomIn','zoomOut','zoomReset','-','fullscreen','focusMode','toggleLeft','toggleRight','toggleKb','-','theme']],
   ['mInsert',['docEqInline','docTable','docImage','docDraw','-','openGeo','openPlot','openSolid','openStats','openExam','plotFromEq','-','customMatrix','addWs','-','dirAr','dirEn','digH','digP','digW']],
-  ['mTools',['settings','shortcuts','keysHelp']],['mHelp',['keysHelp','about']]];
+  ['mTools',['settings','diagnostics','shortcuts','keysHelp']],['mHelp',['keysHelp','diagnostics','about']]];
 function run(id){const c=CMD[id];if(c)c.run();}
 function popMenu(anchor,items){const p=$('#pop');p.innerHTML=items.map(id=>id==='-'?'<hr>':`<button data-c="${id}">${ic(CMD[id].ic,16)}<span>${t(id)}</span>${CMD[id].sc?`<kbd>${CMD[id].sc}</kbd>`:''}</button>`).join('');
   p.classList.remove('hidden');const r=anchor.getBoundingClientRect(),W=p.offsetWidth,H=p.offsetHeight;
@@ -389,7 +395,7 @@ function editItem(it){editId=it.id;W.setEditId(it.id);eq.fq=it.q||'';eq.fx=it.te
 function endEdit(clear){editId=null;W.setEditId(null);if(clear)clearFields();setAddLabel();}
 function clearFields(){eq.fq='';eq.fx='';eq.fa='';$('#fq').value='';saveEq();ed.reset();syncCode();setAddLabel();}
 function setAddLabel(){$('#addBtn').innerHTML=ic(editId!=null?'check':'listPlus',17)+t(editId!=null?'updWs':'addWs');$('#cancelEdit').classList.toggle('hidden',editId==null);}
-function setView(v){const was=ui.view;ui.view=v;saveUi();$('#app').classList.toggle('labmode',['geo','plot','solid','stats','exam'].includes(v));$('#app').classList.toggle('examview',v==='exam');setTimeout(()=>{const b=document.querySelector(`#viewSeg [data-v="${v}"]`);if(b)b.scrollIntoView({inline:'nearest',block:'nearest'});},0);$$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#eqView').classList.toggle('hidden',v!=='eq');$('#wsView').classList.toggle('hidden',v!=='ws');$('#docView').classList.toggle('hidden',v!=='doc');$('#geoView').classList.toggle('hidden',v!=='geo');$('#plotView').classList.toggle('hidden',v!=='plot');$('#solidView').classList.toggle('hidden',v!=='solid');$('#statsView').classList.toggle('hidden',v!=='stats');$('#examView').classList.toggle('hidden',v!=='exam');
+function setView(v){ui.view=v;saveUi();$('#app').classList.toggle('labmode',['geo','plot','solid','stats','exam'].includes(v));$('#app').classList.toggle('examview',v==='exam');setTimeout(()=>{const b=document.querySelector(`#viewSeg [data-v="${v}"]`);if(b)b.scrollIntoView({inline:'nearest',block:'nearest'});},0);$$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#eqView').classList.toggle('hidden',v!=='eq');$('#wsView').classList.toggle('hidden',v!=='ws');$('#docView').classList.toggle('hidden',v!=='doc');$('#geoView').classList.toggle('hidden',v!=='geo');$('#plotView').classList.toggle('hidden',v!=='plot');$('#solidView').classList.toggle('hidden',v!=='solid');$('#statsView').classList.toggle('hidden',v!=='stats');$('#examView').classList.toggle('hidden',v!=='exam');
   if(v==='doc'&&ui.rtab!=='doc'){ui.prevTab=ui.rtab;ui.rtab='doc';renderRibbon();}else if(v!=='doc'&&ui.rtab==='doc'){ui.rtab=ui.prevTab&&ui.prevTab!=='doc'?ui.prevTab:'basic';renderRibbon();}
   if(v==='ws')W.renderWs();else if(v==='doc'){D.applySetup();}else if(v==='geo'){GEO.draw();}else if(v==='plot'){PL.draw();}else if(v==='solid'){SO.draw();}else if(v==='stats'){SL.draw();}else if(v==='exam'){SX.refresh();}else ed.draw();syncLabBtns();syncDocBtns();renderProps();status();}
 function ensureDoc(){if(ui.view!=='doc')setView('doc');}
@@ -397,7 +403,7 @@ function ensureDoc(){if(ui.view!=='doc')setView('doc');}
 function syncDocBtns(){const edit=docTarget&&docTarget.span;$('#docInline').innerHTML=ic('sigma',16)+t(edit?'docUpdate':'docInsInline');$('#docBlock').classList.toggle('hidden',!!edit);$('#docBlock').innerHTML=ic('alignR',16)+t('docInsBlock');}
 function startDocEq(){docTarget={span:null};eq.fx='';eq.fa='';ed.reset();setView('eq');ed.setField('fx');ed.focus();toast(t('docEqHint'),3200);}
 function editDocEq(span){docTarget={span};eq.fx=span.dataset.tex||'';eq.rtl=span.dataset.rtl==='1';eq.dig=span.dataset.dig||(eq.rtl?'h':'w');eq.fa='';ed.reset();setView('eq');refreshAll();ed.setField('fx');ed.focus();}
-function sendToDoc(mode){const c=cur();if(!eq.fx.trim()){toast(t('tWrite'));return;}const q={tex:eq.fx.trim(),rtl:eq.rtl,dig:eq.dig};setView('doc');
+function sendToDoc(mode){if(!eq.fx.trim()){toast(t('tWrite'));return;}const q={tex:eq.fx.trim(),rtl:eq.rtl,dig:eq.dig};setView('doc');
   if(docTarget&&docTarget.span)D.updateEquation(docTarget.span,q);else D.insertEquation(q,mode);docTarget=null;syncDocBtns();rememberEq();toast(t('docSent'));}
 async function docPdf(){toast(t('tDl'));try{saveFile(docName('pdf'),await D.exportPdf());}catch(e){console.error(e);toast(t('tFail'));}}
 async function docDocx(){toast(t('tDl'));try{const d=D.getDoc();saveFile(docName('docx'),await docToDocx({...d,wordEq:W.getWs().word,wordAr:W.getWs().wordAr},$('#docBody')));}catch(e){console.error(e);toast(t('tFail'));}}
@@ -502,6 +508,24 @@ function settingsDialog(){const fonts=['Amiri','IBM Plex Sans Arabic','Readex Pr
     D.querySelectorAll('[data-form]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{MED.form[g.dataset.form]=b.dataset.v==='1';opt.forms={...MED.form};delete opt.forms._arr;store.set('hms-opt',opt);
       g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fprev();ed.draw();renderRibbon();renderKb();W.renderPages&&W.renderPages();}));
     D.querySelectorAll('[data-q]').forEach(x=>x.onchange=()=>{ui.qat=Object.keys(CMD).filter(id=>D.querySelector(`[data-q="${id}"]`).checked);saveUi();renderMenus();apply($('#qat'));});});}
+// System Diagnostics | تشخيص النظام
+function diagDialog(){let results=[];const icon={pass:'✓',warn:'!',fail:'✕'},G={browser:'diagBrowser',storage:'diagStorage',data:'diagData',libraries:'diagLibs',engine:'diagEngine',export:'diagExport',labs:'diagLabs',fonts:'diagFonts',errors:'diagErrors',app:'diagApp'};
+  dialog(`<h3>${t('diagnostics')}</h3><p class="note">${t('diagNote')} · v${VERSION}</p>
+   <div class="acts"><button class="btn pri" id="dgRun">${t('diagRun')}</button><button class="btn" id="dgRep" disabled>${t('diagReport')}</button><button class="btn" id="dgBak">${t('diagBackup')}</button><button class="btn" id="dgFix">${t('diagRepair')}</button></div>
+   <div id="dgSum" class="dgsum"></div><div id="dgList" class="dglist"><p class="note">${errorLog().length?t('diagErrLog')+': '+errorLog().length:''}</p></div><div class="acts"><button class="btn ghost" data-close>${t('close')}</button></div>`,(D)=>{
+    const show=rs=>{const groups={};rs.forEach(r=>(groups[r.group]=groups[r.group]||[]).push(r));const c={pass:0,warn:0,fail:0};rs.forEach(r=>c[r.status]++);
+      D.querySelector('#dgSum').innerHTML=`<span class="dg pass">✓ ${c.pass}</span><span class="dg warn">! ${c.warn}</span><span class="dg fail">✕ ${c.fail}</span>`;
+      D.querySelector('#dgList').innerHTML=Object.entries(groups).map(([g,list])=>`<h4>${t(G[g]||g)}</h4>${list.map(r=>`<div class="dgrow ${r.status}"><span class="dgi">${icon[r.status]}</span><span><b>${esc(r.name)}</b>${r.detail?`<small dir="auto">${esc(r.detail)}</small>`:''}</span></div>`).join('')}`).join('');};
+    D.querySelector('#dgRun').onclick=async e=>{e.target.disabled=true;e.target.textContent=t('diagRunning');
+      results=await runDiagnostics({layout:(tx,fs,c,r)=>mathLayout(tx,fs,c,r),docx:()=>{const host=document.createElement('div');host.innerHTML='<p>اختبار <span class="meq" data-tex="\\frac{1}{2}" data-rtl="1" data-dig="h"></span></p>';return docToDocx({setup:D_SETUP(),html:host.innerHTML,wordEq:'omml'},host);},
+        cubeVolume:a=>SO.computeSteps('cube',{a,b:1,c:1,n:3,np:4,h:1,r:1,h2:1},true)[0].val,median,zeros:(src,a,b)=>{const f=exprCompile(exprParse(src));return fZeros(x=>f({x}),a,b);}},show);
+      show(results);e.target.disabled=false;e.target.textContent=t('diagRun');D.querySelector('#dgRep').disabled=false;};
+    D.querySelector('#dgRep').onclick=()=>saveFile('diagnostics.txt',new Blob([reportText(results)],{type:'text/plain'}));
+    D.querySelector('#dgBak').onclick=async()=>saveFile('hms-backup.json',new Blob([JSON.stringify(await backup())],{type:'application/json'}));
+    D.querySelector('#dgFix').onclick=async()=>{if(!confirm(t('diagRepairAsk')))return;saveFile('hms-backup-before-repair.json',new Blob([JSON.stringify(await backup())],{type:'application/json'}));
+      let done;try{done=await repair();}catch(e){done=[t('tFail')+': '+(e&&e.message||e)];}D.querySelector('#dgList').innerHTML=`<h4>${t('diagRepaired')}</h4>${done.length?done.map(x=>`<div class="dgrow pass"><span class="dgi">✓</span><span>${esc(x)}</span></div>`).join(''):`<p class="note">${t('diagNothing')}</p>`}`;};});}
+const D_SETUP=()=>{try{return D.getDoc().setup;}catch(e){return {};}};
+let saveWarnAt=0;addEventListener('hms-save-failed',()=>{if(Date.now()-saveWarnAt<60000)return;saveWarnAt=Date.now();toast(t('saveFailed'),8000);});
 function aboutDialog(){dialog(`<h3 style="display:flex;align-items:center;gap:10px"><span class="logo" style="width:44px;height:44px"></span>${t('app')}</h3><p style="margin:0">${t('aboutBody')}</p><p class="note">${t('by')} · v1.0 (${t('phase1')})</p>
   <p style="margin:0"><b>${t('contact')}:</b> aboabd366@gmail.com</p><div class="acts"><button class="btn" id="cm">${t('copyMail')}</button><button class="btn ghost" data-close>${t('close')}</button></div>`,(D)=>{D.querySelector('#cm').onclick=()=>copyText('aboabd366@gmail.com',t('tMail'));});}
 async function loadUserFonts(){for(const f of await idb.all('fonts')){try{const ff=new FontFace(f.name,f.data);await ff.load();document.fonts.add(ff);}catch(e){}}}

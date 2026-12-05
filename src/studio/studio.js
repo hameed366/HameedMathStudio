@@ -1,7 +1,7 @@
 /* Test studio: question bank, exam builder, preview and export (student copy, solved copy, answer key, table of specifications). */
 import * as M from './model.js';
 import {examDoc,questionPreview,sectionTitle,VER_AR,VER_EN,marksWord,ctxOf,rich} from './render.js';
-import {store,idb} from '../core/store.js';
+import {store,idb,isObj} from '../core/store.js';
 import {initRich} from './rich-field.js';
 import {lang} from '../i18n.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -11,7 +11,7 @@ const hd=v=>lang==='ar'?String(v).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])
 const typeName=t=>{const x=M.TYPES.find(y=>y[0]===t);return x?tx(x[1],x[2]):t;},levelName=l=>{const x=M.LEVELS.find(y=>y[0]===l);return x?tx(x[1],x[2]):l;};
 let api={},bank=[],exam=null,ui={tab:'bank',f:{q:'',unit:'',lesson:'',type:'',level:'',fav:false},copy:'student',v:0},prevT=0;
 export const getExam=()=>JSON.parse(JSON.stringify(exam));
-export function setExam(e){exam=e&&e.sections?{...M.newExam(),...JSON.parse(JSON.stringify(e)),header:{...M.newExam().header,...(e.header||{})}}:M.newExam();renderExam();schedulePreview();}
+export function setExam(e){exam=cleanExam(e?JSON.parse(JSON.stringify(e)):null);renderExam();schedulePreview();}
 export const getBank=()=>bank;
 const saveExam=()=>{store.set('hms-exam',exam);api.onChange&&api.onChange();};
 async function saveQ(q){const i=bank.findIndex(x=>x.id===q.id);if(i>=0)bank[i]=q;else bank.push(q);await idb.put('bank',q);}
@@ -140,8 +140,6 @@ function openEditor(q){const isNew=!bank.some(x=>x.id===q.id),ar=lang==='ar';
   const D=openDialog(isNew?tx('سؤال جديد','New question'):tx('تعديل السؤال','Edit question'),body(),[[tx('حفظ في البنك','Save to bank'),async()=>{read();await saveQ(M.normQ(q));renderBank();renderExam();schedulePreview();},true],[tx('إلغاء','Cancel'),null]],'wide');
   const preview=()=>{read();const P=$('#ePrev');if(!P)return;P.innerHTML=questionPreview(M.normQ(q),{dir:ar?'rtl':'ltr'});api.renderEq(P);};
   const rebuild=()=>{read();D.querySelector('.sdbody').innerHTML=body();wire();preview();};
-  const insertAt=(el,txt)=>{const s=el.selectionStart??el.value.length,e=el.selectionEnd??s;el.value=el.value.slice(0,s)+txt+el.value.slice(e);el.focus();el.setSelectionRange(s+txt.length,s+txt.length);preview();};
-  const eqTxt=()=>{const e=api.currentEq();if(!e||!e.tex){api.toast(tx('اكتب المعادلة في المحرر أولًا','Write the equation in the editor first'));return null;}return `$${e.tex}$`;};
   function wire(){for(const k in RF)delete RF[k];D.querySelectorAll('[data-rf]').forEach(el=>{const key=el.dataset.rf;const f=initRich(el,valOf(key),{rtl:ar,multi:!!el.dataset.multi,onInput:preview});f.el=el;RF[key]=f;});
     D.querySelectorAll('[data-rfeq]').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>RF[b.dataset.rfeq].insertEquation();});
     D.querySelector('#eType').onchange=e=>{read();const t=e.target.value;const nq=M.newQ(t);q.type=t;if(t==='mcq'&&q.choices.length<2){q.choices=nq.choices;q.answer=0;}if(t==='tf')q.answer=!!q.answer&&q.answer!=='';if(t==='match'&&q.pairs.length<2)q.pairs=nq.pairs;if(t==='blank'||M.OBJECTIVE.has(t)===false)q.answer=typeof q.answer==='string'?q.answer:'';if(!M.OBJECTIVE.has(t)&&!q.space)q.space=4;rebuild();};
@@ -228,7 +226,7 @@ function autoDialog(){if(!bank.length){api.toast(tx('البنك فارغ','The b
 function addQuestionSilent(q){let i=exam.sections.findIndex(s=>s.type===q.type);if(i<0){exam.sections.push({title:'',type:q.type,qids:[]});i=exam.sections.length-1;}M.addToExam(exam,q.id,i);
   const order=['mcq','tf','blank','match','essay','word','geo','proof'];exam.sections.sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type));}
 /* ---------- preview & export ---------- */
-function renderPrevBar(){const B=$('#spPrevBar');if(!B)return;const ar=lang==='ar',V=exam.dir==='ltr'?VER_EN:VER_AR;
+function renderPrevBar(){const B=$('#spPrevBar');if(!B)return;const V=exam.dir==='ltr'?VER_EN:VER_AR;
   B.innerHTML=`<div class="seg sm wrap" id="sxCopy">${[['student',tx('نسخة الطالب','Student copy')],['teacher',tx('النسخة المحلولة','Solved copy')],['key',tx('نموذج الإجابة','Answer key')],['spec',tx('جدول المواصفات','Specification table')]].map(([k,l])=>`<button data-v="${k}" class="${ui.copy===k?'on':''}">${l}</button>`).join('')}</div>
    ${exam.versions>1&&ui.copy!=='spec'?`<div class="seg sm" id="sxVer">${Array.from({length:exam.versions},(_,i)=>`<button data-v="${i}" class="${ui.v===i?'on':''}">${tx('نموذج','V')} ${V[i]}</button>`).join('')}</div>`:''}
    <div class="pacts"><button class="btn sm" id="sxPdf">PDF</button><button class="btn sm" id="sxWord">Word</button><button class="btn sm" id="sxPrint">${tx('طباعة','Print')}</button><button class="btn sm pri" id="sxDoc">${tx('إلى المستند','To document')}</button>
@@ -256,7 +254,10 @@ export const STUDIO_HTML=`<div class="studio" data-tab="bank"><div class="seg st
   <section class="spane" id="spBank"></section><section class="spane" id="spExam"></section>
   <section class="spane" id="spPrev"><div class="sphead"><b data-i="stPrev">المعاينة</b><span class="badge" id="stPageCount"></span></div><div id="spPrevBar" class="stbar"></div><div class="stpages" id="stPages"></div></section>
   <input type="file" id="bankFile" accept=".json,.csv,.tsv,.txt,.docx" hidden></div>`;
-export async function initStudio(a){api=a;exam=store.get('hms-exam',null);exam=exam&&exam.sections?{...M.newExam(),...exam,header:{...M.newExam().header,...(exam.header||{})}}:M.newExam();
+// a saved exam of the wrong shape is repaired: sections must be a list, each with a list of question ids
+function cleanExam(e){const d=M.newExam();if(!isObj(e))return d;const x={...d,...e,header:{...d.header,...(isObj(e.header)?e.header:{})}};x.sections=(Array.isArray(e.sections)?e.sections:[]).filter(isObj).map(s=>({...s,title:typeof s.title==='string'?s.title:'',qids:Array.isArray(s.qids)?s.qids.filter(q=>typeof q==='string'):[]}));
+  x.versions=[1,2,3,4].includes(x.versions)?x.versions:1;return x;}
+export async function initStudio(a){api=a;exam=cleanExam(store.get('hms-exam',null));
   bank=(await idb.all('bank')).map(M.normQ);}
 export function wireStudio(){$$('#stTabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.v));$('#bankFile').onchange=e=>{importFile(e.target.files[0]);e.target.value='';};refresh();
   new ResizeObserver(()=>schedulePreview(150)).observe($('#stPages'));}

@@ -97,7 +97,7 @@ export async function docxToHtml(file){const JSZip=(await import('jszip')).defau
       if(ln==='r')h+=runHtml(n);else if(ln==='hyperlink'||ln==='ins'||ln==='smartTag'||ln==='fldSimple')h+=inline(n);
       else if(ln==='oMath'&&n.namespaceURI===MN){const q=ommlToLatex(n);if(q.tex)h+=eqHTML(q.tex,q.rtl,'h','inline');}
       else if(ln==='oMathPara'){const q=ommlToLatex(n);if(q.tex)h+='\u0000EQ\u0000'+eqHTML(q.tex,q.rtl,'h','block');}}return h;};
-  const lists=[];let out='',listTag=null;
+  let out='',listTag=null;
   const closeList=()=>{if(listTag){out+=`</${listTag}>`;listTag=null;}};
   const paraHtml=p=>{const pr=[...p.childNodes].find(n=>n.localName==='pPr');let tag='p',attrs='';
     if(pr){const st=wv(pr,'pStyle')||'';const m=st.match(/heading\s?(\d)|Heading(\d)|^(\d)$/i);if(/^(Heading|heading)/.test(st)&&m)tag='h'+Math.min(3,+(m[1]||m[2]||1));if(/^Title$/i.test(st))tag='h1';

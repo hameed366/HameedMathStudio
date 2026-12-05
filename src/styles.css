@@ -350,3 +350,8 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 .formrow canvas{border:1px solid var(--line);border-radius:8px}
 @media (max-width:600px){.formrow{grid-template-columns:1fr auto}.formrow canvas{grid-column:1/-1}}
 .ufchips{display:flex;gap:6px;overflow-x:auto;padding:4px 2px;scrollbar-width:thin}.ufchips button{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.ufchips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* system diagnostics */
+.dgsum{display:flex;gap:8px;margin:8px 0}.dg{border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px}.dg.pass{background:#e3f4e8;color:#14692f}.dg.warn{background:#fff3db;color:#8a5a00}.dg.fail{background:#fde4e4;color:#a11}
+.dglist{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:4px}.dglist h4{margin:10px 0 2px;color:var(--navy);font-size:14px}
+.dgrow{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;align-items:start;padding:5px 6px;border-radius:8px;background:var(--soft)}.dgrow small{display:block;color:var(--mute);overflow-wrap:anywhere}
+.dgi{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px}.dgrow.pass .dgi{background:#d7efdd;color:#14692f}.dgrow.warn .dgi{background:#ffe9b8;color:#8a5a00}.dgrow.fail .dgi{background:#fbd0d0;color:#a11}

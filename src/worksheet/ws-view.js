@@ -37,7 +37,7 @@ export const WS_HTML=`
 <div class="ov hidden" id="drawOv"><div class="dlg">
   <h3 data-i="drawT">رسم حر</h3>
   <label class="fld"><span data-i="qText">نص السؤال (اختياري)</span><input id="dq" dir="auto"></label>
-  <div class="acts"><span class="seg" id="dTool"><button data-v="pen" data-i="tPen">قلم</button><button data-v="line" data-i="tLine">خط مستقيم</button><button data-v="circle" data-i="tCircle">دائرة</button><button data-v="erase" data-i="tErase">ممحاة</button></span>
+  <div class="acts"><span class="seg" id="dTool"><button data-v="pen" data-i="tPen">قلم</button><button data-v="line" data-i="dLine">خط مستقيم</button><button data-v="circle" data-i="dCircle">دائرة</button><button data-v="erase" data-i="dErase">ممحاة</button></span>
     <span class="sw" id="dCol"></span><span class="seg" id="dW"><button data-v="2" data-i="thin">رفيع</button><button data-v="4" data-i="mid">متوسط</button><button data-v="7" data-i="thick">عريض</button></span>
     <label class="chk"><input type="checkbox" id="dGrid" checked><span data-i="grid">شبكة مربعات</span></label></div>
   <div class="pad" id="pad"><canvas id="padC"></canvas></div>

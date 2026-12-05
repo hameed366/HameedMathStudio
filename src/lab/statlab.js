@@ -5,7 +5,7 @@ import * as ST from '../math/stats.js';
 import {thumb,svgContext} from '../core/render.js';
 import {fmtNum,vis} from '../math/expr.js';
 import {niceStep} from './axes.js';
-import {store} from '../core/store.js';
+import {store,shape} from '../core/store.js';
 import {lang} from '../i18n.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,7 +24,10 @@ const ar=()=>S.ar==null?lang==='ar':S.ar;
 const tx=(a,e)=>lang==='ar'?a:e,sx=(a,e)=>ar()?a:e;
 const num=(v,dp=2)=>fmtNum(v,{ar:ar(),dp});
 export function getStats(){return JSON.parse(JSON.stringify(S));}
-export function setStats(s){S=Object.assign(SAMPLE(),s&&s.mode?JSON.parse(JSON.stringify(s)):{});fixChart();renderSide();draw();}
+export function setStats(s){S=load(s&&s.mode?JSON.parse(JSON.stringify(s)):null);renderSide();draw();}
+// saved data of the wrong kind falls back to the sample, field by field
+function load(sv){const d=SAMPLE(),o=shape(sv,d);o.ar=sv&&typeof sv.ar==='boolean'?sv.ar:null;for(const k of ['freq','grouped','cats'])o[k]=o[k].filter(r=>Array.isArray(r));o.tree=o.tree.filter(st=>Array.isArray(st)).map(st=>st.filter(b=>b&&typeof b==='object'));if(!o.tree.length)o.tree=d.tree;
+  if(!Array.isArray(o.venn.names))o.venn.names=d.venn.names;if(!Array.isArray(o.venn.r))o.venn.r=d.venn.r;S=o;fixChart();return o;}
 const save=()=>{store.set('hms-stats',S);api.onChange&&api.onChange();};
 function fixChart(){if(!MODES.some(m=>m[0]===S.mode))S.mode='values';if(!CHARTS[S.mode].includes(S.chart))S.chart=CHARTS[S.mode][0];}
 const toW=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[−–]/g,'-').trim();
@@ -256,5 +259,5 @@ export const STAT_HTML=`<div class="lab plotlab statlab">
   <div class="lmain"><div class="ltool"><span style="flex:1"></span><button class="btn sm" id="stPng">PNG</button><button class="btn sm" id="stSvg">SVG</button><button class="btn sm" id="stWs" data-i="toWs">إلى ورقة العمل</button><button class="btn sm" id="stEqDoc" data-i="solStepsDoc">الحل إلى المستند</button><button class="btn sm pri" id="stDoc" data-i="toDoc">إلى المستند</button></div>
     <div class="lcanvas"><canvas id="statC"></canvas></div>
     <div class="ana solres" id="statRes"></div></div></div>`;
-export function initStats(a){api=a;S=Object.assign(SAMPLE(),store.get('hms-stats',null)||{});fixChart();}
+export function initStats(a){api=a;S=load(store.get('hms-stats',null));}
 export function wireStats(){renderSide();}

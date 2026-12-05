@@ -2,7 +2,6 @@
    but the teacher never sees or types those signs: ∑ opens the equation popup, and tapping an equation edits it. */
 import {thumb} from '../core/render.js';
 import {openEqPopup} from '../editor/eq-popup.js';
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function chip(tex,rtl){const s=document.createElement('span');s.className='mq';s.contentEditable='false';s.dataset.tex=tex;const c=document.createElement('canvas');
   thumb(c,tex,rtl,{fs:17,maxW:420,minW:14,minH:22,dig:rtl?'h':'w',bg:'rgba(0,0,0,0)',pad:2});const im=new Image();im.src=c.toDataURL('image/png');im.style.height=c.style.height;im.alt=tex;im.draggable=false;s.appendChild(im);return s;}
 export function setValue(el,str,rtl){el.replaceChildren();String(str||'').split(/\$([^$]*)\$/).forEach((p,i)=>{if(i%2){if(p.trim())el.appendChild(chip(p.trim(),rtl));return;}

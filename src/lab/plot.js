@@ -5,7 +5,7 @@ import * as A from '../math/analysis.js';
 import {drawAxes,toS,toW} from './axes.js';
 import {svgContext} from '../core/render.js';
 import {store} from '../core/store.js';
-import {t,lang} from '../i18n.js';
+import {t} from '../i18n.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=['#c62828','#1d3fa8','#1b7f3a','#7b1fa2','#e65100','#00838f','#5d4037','#c9a227'];
@@ -126,7 +126,7 @@ function wireCanvas(){const cv=$('#plotC'),pts=new Map();let last=null,pinch=nul
       if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);S.view.s=Math.max(2,Math.min(4000,pinch.s*d/pinch.d));moved=true;draw();return;}
       const dx=e.offsetX-last[0],dy=e.offsetY-last[1];if(Math.abs(dx)+Math.abs(dy)>2)moved=true;S.view.cx-=dx/S.view.s;S.view.cy+=dy/S.view.s;last=[e.offsetX,e.offsetY];hover=null;draw();return;}
     // hover: nearest explicit curve under the pointer
-    const [wx,wy]=toW(S.view,W(),H());const xv=wx(e.offsetX);let best=null;for(const c of compiled()){if(c.kind!=='fx'||!c.row.show)continue;const y=c.fx(xv);if(!isFinite(y))continue;const dY=Math.abs(toS(S.view,W(),H())[1](y)-e.offsetY);if(dY<14&&(!best||dY<best.d))best={x:xv,y,c:c.row.color,d:dY};}
+    const [wx]=toW(S.view,W(),H());const xv=wx(e.offsetX);let best=null;for(const c of compiled()){if(c.kind!=='fx'||!c.row.show)continue;const y=c.fx(xv);if(!isFinite(y))continue;const dY=Math.abs(toS(S.view,W(),H())[1](y)-e.offsetY);if(dY<14&&(!best||dY<best.d))best={x:xv,y,c:c.row.color,d:dY};}
     const had=!!hover;hover=best;if(best||had)draw();});
   const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!moved&&hover){pins.push({...hover});if(pins.length>8)pins.shift();draw();}save();};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{if(hover){hover=null;draw();}});

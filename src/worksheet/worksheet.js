@@ -4,7 +4,7 @@ import {mathLayout,MED,FONT,AR} from '../core/engine.js';
 import {thumb,eqPng} from '../core/render.js';
 import {toOMML} from '../core/omml.js';
 import {store} from '../core/store.js';
-import {t,lang} from '../i18n.js';
+import {t} from '../i18n.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const DPR=Math.min(3,window.devicePixelRatio||1);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -87,13 +87,14 @@ export function padWire(){const c=$('#padC');const pt=e=>{const r=c.getBoundingC
 export function addPicture(file){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/im.naturalWidth),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.88);
     change(()=>ws.items.push({id:nextId(),type:'img',q:'',src,w:c.width,h:c.height}));};im.src=r.result;};r.readAsDataURL(file);}
-async function pdfjs(){const lib=await import('pdfjs-dist');if(!globalThis.pdfjsWorker){const w=await import('pdfjs-dist/build/pdf.worker.min.js');globalThis.pdfjsWorker=w.default||w;}return lib;}
+// pdf.js (legacy build for older iPads) runs its worker on the main thread, so it also works offline from one file
+async function pdfjs(){const lib=await import('pdfjs-dist/legacy/build/pdf.mjs');if(!globalThis.pdfjsWorker){const w=await import('pdfjs-dist/legacy/build/pdf.worker.mjs');globalThis.pdfjsWorker=w;}return lib;}
 export let impFile=null;export function setImpFile(f){impFile=f;}
 export async function importDocx(f){const JSZip=(await import('jszip')).default;const z=await JSZip.loadAsync(f),xml=await z.file('word/document.xml').async('string'),d=new DOMParser().parseFromString(xml,'application/xml');
   const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',ps=[...d.getElementsByTagNameNS(W,'p')].map(p=>[...p.getElementsByTagNameNS(W,'t')].map(x=>x.textContent).join('').trim()).filter(Boolean);
   if(!ps.length)throw 0;change(()=>{let id=nextId();for(const q of ps)ws.items.push({id:id++,q,tex:'',ans:'',rtl:pr(),dig:'h'});});toast(`${t('tImp')}: ${num(ps.length)}`);}
 export async function importPdf(mode){const f=impFile;$('#impOv').classList.add('hidden');if(!f)return;toast(t('tLoading'),6000);
-  const lib=await pdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,add=[];
+  const lib=await pdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise   /* a PDF never runs code */,add=[];
   for(let n=1;n<=Math.min(doc.numPages,40);n++){const pg=await doc.getPage(n);
     if(mode==='pages'){const vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
       await pg.render({canvasContext:x,viewport:vp}).promise;if(add.length)add.push({type:'break'});add.push({type:'img',full:true,q:'',src:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height});}
