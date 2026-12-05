@@ -537,4 +537,4 @@ loadUserFonts().then(()=>ed.draw());
 if(!projectId)saveProjectNow();
 // offline support where the page is served on its own (GitHub Pages), not inside a sandboxed viewer
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
-window.__hms={ed,eq:()=>eq,W,D,GEO,PL,SO,SL,SX,run,setView};
+window.__hms={ed,eq:()=>eq,W,D,GEO,PL,SO,SL,SX,run,setView,_audit:{GAL,KEYS,thumb,SYM_TABS}};

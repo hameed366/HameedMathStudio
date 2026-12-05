@@ -118,7 +118,11 @@ const FA='۰۱۲۳۴۵۶۷۸۹';
 // Arabic mixed number: the whole number sits on the left of the fraction (as in the Kuwaiti books), so in a right-to-left row
 // the fraction comes first. Only a number followed by a fraction of plain numbers counts as a mixed number.
 const isNumRow=r=>r&&r.t==='row'&&r.c.length>0&&r.c.every(k=>k.t==='caret'||k.t==='mark'||(k.t==='sym'&&/^[0-9٠-٩۰-۹]+$/.test(k.v)));
-export function mixedOrder(c){const k=[...c];for(let i=0;i+1<k.length;i++){const a=k[i],b=k[i+1];if(a.t==='sym'&&/^[0-9٠-٩۰-۹]+$/.test(a.v)&&b.t==='frac'&&isNumRow(b.n)&&isNumRow(b.d)){k[i]=b;k[i+1]=a;i++;}}return k;}
+const isNumOrEmpty=r=>r&&r.t==='row'&&r.c.every(k=>k.t==='caret'||k.t==='mark'||(k.t==='row'&&isNumOrEmpty(k))||(k.t==='sym'&&/^[0-9٠-٩۰-۹]+$/.test(k.v)));
+// A repeating decimal (٠٫٣ with a bar over ٣) is one number and reads left to right, so the barred digits stay on its right.
+export function mixedOrder(c){const k=[...c];for(let i=0;i+1<k.length;i++){const a=k[i],b=k[i+1];
+    if(a.t==='sym'&&/^[0-9٠-٩۰-۹]+$/.test(a.v)&&b.t==='frac'&&isNumRow(b.n)&&isNumRow(b.d)){k[i]=b;k[i+1]=a;i++;continue;}
+    if(a.t==='sym'&&/^[0-9٠-٩۰-۹.٫]+$/.test(a.v)&&b.t==='acc'&&(b.k==='overline'||b.k==='bar'||b.k==='dot')&&isNumOrEmpty(b.c)){k[i]=b;k[i+1]=a;i++;}}return k;}
 function mSym(v,rtl){if(rtl){const w=v.replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[۰-۹]/g,d=>FA.indexOf(d));v=MED.dig==='w'?w:MED.dig==='p'?w.replace(/[0-9]/g,d=>FA[d]).replace(/\./g,'٫'):w.replace(/[0-9]/g,d=>AR[d]).replace(/\./g,'٫');v=v.replace(/,/g,'،');if(MMIRROR[v])v=MMIRROR[v];}return v;}
 function mLayout(n,fs,x,rtl){
   const none={w:0,a:fs*.5,d:0,draw(){}};if(!n)return none;
@@ -149,7 +153,7 @@ function mLayout(n,fs,x,rtl){
       const axis=fs*.3,gap=fs*.14,rule=Math.max(1,fs*.06),pad=fs*.14,w=Math.max(nb.w,db.w)+pad*2;
       return {w:w+fs*.1,a:axis+rule/2+gap+nb.d+nb.a,d:Math.max(0,-axis+rule/2+gap+db.a+db.d),draw(X,Y){X+=fs*.05;const ly=Y-axis;
         x.fillRect(X+pad*.35,ly-rule/2,w-pad*.7,rule);nb.draw(X+(w-nb.w)/2,ly-rule/2-gap-nb.d);db.draw(X+(w-db.w)/2,ly+rule/2+gap+db.a);}};}
-    case 'script':{const bv=n.b&&(n.b.t==='sym'||n.b.t==='txt')?n.b.v:'',ltr=rtl&&/^[a-z]+$/.test(bv)&&LIMS.has(bv);   // English lim keeps "x → a" left to right in Arabic too
+    case 'script':{const bv=n.b&&(n.b.t==='sym'||n.b.t==='txt')?n.b.v:'',ltr=rtl&&/^[a-z]+$/.test(bv)&&(LIMS.has(bv)||MFUNC.includes(bv));   // English lim keeps "x → a" left to right in Arabic too
       const b=mLayout(n.b,fs,x,rtl),ss=Math.max(fs*.62,7),sup=n.sup?mLayout(n.sup,ss,x,rtl&&!ltr):null,sub=n.sub?mLayout(n.sub,ss,x,rtl&&!ltr):null;
       if((b.big&&!b.int)||LIMS.has(bv)){const g=fs*.1,w=Math.max(b.w,sup?sup.w:0,sub?sub.w:0);   // ∑ ∏ lim: limits above and below
         return {w,a:b.a+(sup?g+sup.a+sup.d:0),d:b.d+(sub?g+sub.a+sub.d:0),draw(X,Y){b.draw(X+(w-b.w)/2,Y);if(sup)sup.draw(X+(w-sup.w)/2,Y-b.a-g-sup.d);if(sub)sub.draw(X+(w-sub.w)/2,Y+b.d+g+sub.a);}};}
@@ -158,8 +162,8 @@ function mLayout(n,fs,x,rtl){
           if(sup)sup.draw(rtl?sx+sw-sup.w:sx,Y-b.a*.75);if(sub)sub.draw(rtl?sx+sw-sub.w:sx,Y+b.d*.8);}};}
       const up=Math.max(fs*.42,b.a-ss*.4),dn=fs*.24,sw=Math.max(sup?sup.w:0,sub?sub.w:0),g=fs*.04;
       return {w:b.w+sw+g,a:Math.max(b.a,sup?up+sup.a:0),d:Math.max(b.d,sub?dn+sub.d:0),draw(X,Y){
-        const bx=rtl?X+sw+g:X,sx=rtl?X:X+b.w+g;b.draw(bx,Y);   // Arabic: the exponent sits to the left of its base
-        if(sup)sup.draw(rtl?sx+sw-sup.w:sx,Y-up);if(sub)sub.draw(rtl?sx+sw-sub.w:sx,Y+dn);}};}
+        const L=rtl&&!ltr,bx=L?X+sw+g:X,sx=L?X:X+b.w+g;b.draw(bx,Y);   // Arabic: the exponent sits to the left of its base (an English word such as sin keeps it on the right)
+        if(sup)sup.draw(L?sx+sw-sup.w:sx,Y-up);if(sub)sub.draw(L?sx+sw-sub.w:sx,Y+dn);}};}
     case 'acc':{const c=mLayout(n.c,fs,x,rtl),k=n.k,under=k==='underline',h=fs*.22,lw=Math.max(1,fs*.055);
       return {w:c.w,a:under?c.a:c.a+h,d:under?c.d+h*.6:c.d,draw(X,Y){c.draw(X,Y);x.save();x.strokeStyle=x.fillStyle;x.lineWidth=lw;x.lineCap='round';x.lineJoin='round';
         const x0=X+fs*.05,x1=X+c.w-fs*.05,y=under?Y+c.d+h*.35:Y-c.a-h*.3,mid=(x0+x1)/2;x.beginPath();

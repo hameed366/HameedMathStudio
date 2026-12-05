@@ -23,7 +23,7 @@ export async function readPng(file){try{const u=new Uint8Array(await file.arrayB
     if(ty==='tEXt'){const s=String.fromCharCode(...u.subarray(o+8,o+8+len)),z=s.indexOf('\0');if(s.slice(0,z)==='arabic-math-eq')return JSON.parse(decodeURIComponent(s.slice(z+1)));}
     if(ty==='IEND')break;o+=12+len;}}catch(e){}return null;}
 // small picture of a formula for buttons and lists
-export function thumb(cv,tex,rtl,{fs=20,maxW=260,maxH=0,minW=40,minH=28,dig,color='#111',bg='#fff',pad=8,ph=false}={}){tex=String(tex).replace('|','');const on=MED.on,sh=MED.show,pc=MED.ph;MED.on=ph;MED.show=false;MED.ph=color;try{withDig(dig,()=>{
+export function thumb(cv,tex,rtl,{fs=20,maxW=260,maxH=0,minW=40,minH=28,dig,color='#111',bg='#fff',pad=8,ph=false}={}){tex=String(tex).replace('|',ph?'{}':'');if(ph&&/^[\^_]/.test(tex))tex='{}'+tex;const on=MED.on,sh=MED.show,pc=MED.ph;MED.on=ph;MED.show=false;MED.ph=color;try{withDig(dig,()=>{
   const x=cv.getContext('2d');let L=mathLayout(tex,fs,x,rtl);let k=Math.min(1,(maxW-pad*2)/Math.max(1,L.w));if(maxH)k=Math.min(k,(maxH-pad*1.2)/Math.max(1,L.a+L.d));L=mathLayout(tex,fs*k,x,rtl);
   const W=Math.max(minW,L.w+pad*2),H=Math.max(minH,L.a+L.d+pad*1.2),d=DPR();cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv.style.width=W+'px';cv.style.height=H+'px';
   const c=cv.getContext('2d');c.scale(d,d);if(bg){c.fillStyle=bg;c.fillRect(0,0,W,H);}else c.clearRect(0,0,W,H);c.fillStyle=color;c.strokeStyle=color;

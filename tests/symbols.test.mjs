@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const E=await import('../src/core/engine.js');
+const {GAL,KEYS}=await import('../src/editor/catalog.js');
+const {toOMML}=await import('../src/core/omml.js');
+const order=t=>E.mixedOrder(E.mParse(t).c).map(k=>k.t);
+test('Arabic mixed number: whole number on the left of the fraction',()=>{assert.deepEqual(order('3\\frac{1}{2}'),['frac','sym']);assert.deepEqual(order('2\\frac{x}{3}'),['sym','frac'],'not a mixed number');});
+test('repeating decimal stays one number (barred digits on its right)',()=>{assert.deepEqual(order('0.\\overline{3}'),['acc','sym']);assert.deepEqual(order('0.\\overline{}'),['acc','sym']);});
+test('switching context converts the differential and the function name',()=>{assert.equal(E.convertDir('\\int x \\,dx',true),'\\int س \\,دس');assert.equal(E.convertDir('\\frac{dy}{dx}',true),'\\frac{دص}{دس}');
+  assert.equal(E.convertDir('f(x)',true),'د(س)');assert.equal(E.convertDir('\\int س \\,دس',false),'\\int x \\,dx');assert.equal(E.convertDir('\\delta',true),'\\delta');});
+test('Latin letters typed together stay one word (no xd in Arabic)',()=>{const t=E.mParse('dx');assert.equal(t.c.length,1);assert.equal(t.c[0].v,'dx');});
+test('templates store Western digits; context-specific ones adapt',()=>{for(const [g,l] of Object.entries(GAL))l.forEach(([t])=>{if(typeof t==='string')assert.ok(!/[٠-٩]/.test(t),`${g}: ${t}`);else{assert.ok(!/[٠-٩]/.test(t(false)),`${g} English: ${t(false)}`);}});});
+test('Arabic integral template uses دس, English dx',()=>{const k=KEYS.tpl.find(x=>typeof x==='function'&&/int/.test(x(true)));assert.ok(k);assert.match(k(true),/دس/);assert.match(k(false),/dx/);});
+test('every template parses and exports to Word in both contexts',()=>{let n=0;for(const l of Object.values(GAL))for(const [t] of l)for(const r of [true,false]){const tex=(typeof t==='function'?t(r):t).replace('|','');
+  E.mParse(tex);const o=toOMML(tex,{rtl:r,dig:r?'h':'w',visual:true});assert.ok(o&&!/undefined|NaN/.test(o),tex);n++;}assert.ok(n>300);});
+test('no unparsed command is ever shown as text',()=>{const walk=(n,f)=>{if(!n||typeof n!=='object')return;f(n);for(const v of Object.values(n))if(v&&typeof v==='object')Array.isArray(v)?v.forEach(x=>walk(x,f)):walk(v,f);};
+  for(const l of Object.values(GAL))for(const [t] of l)for(const r of [true,false]){const tex=(typeof t==='function'?t(r):t).replace('|','');walk(E.mParse(tex),n=>{if(typeof n.v==='string'&&(n.t==='sym'||n.t==='txt'))assert.ok(!n.v.includes('\\'),tex+' → '+n.v);});}});
