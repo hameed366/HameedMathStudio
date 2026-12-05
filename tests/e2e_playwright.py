@@ -305,6 +305,33 @@ async def main():
         ok('phone geometry: deletes the selected point',0<=n1<n0,(n0,n1))
         await m.tap('#gTrash');await m.wait_for_timeout(300);await m.click('#dlg .btn.dng, #dlg [data-yes], #dlg .acts .btn.pri')
         await m.wait_for_timeout(200);ok('phone geometry: clears the whole figure after asking',await m.evaluate("window.__hms.GEO.getG().objs.length")==0)
+        # regression B-40: a drawing sent to the document sat at the right edge and could not be moved on a phone
+        await m.evaluate("window.__hms.D.setDoc({html:'<p>سطر أول</p><p>سطر ثانٍ</p>'})")
+        await m.evaluate("window.__hms.setView('geo')");await m.wait_for_timeout(300)
+        await m.evaluate("document.querySelector('#gDoc').click()");await m.wait_for_timeout(800)
+        ok('drawing sent to the document is centred',await m.evaluate("(()=>{const i=document.querySelector('#docBody img.dlab');return !!i&&i.style.display==='block'&&i.style.margin.includes('auto')})()"))
+        await m.evaluate("document.querySelector('#docBody img.dlab').click()");await m.wait_for_timeout(300)
+        ok('phone document: bar for the selected drawing',await m.is_visible('#objBar'))
+        await m.tap('#objBar [data-ob=left]');await m.wait_for_timeout(150)
+        ok('phone document: drawing moved to the left',await m.evaluate("document.querySelector('#docBody img.dlab').style.float==='left'"))
+        w0=await m.evaluate("parseFloat(document.querySelector('#docBody img.dlab').style.width)")
+        await m.tap('#objBar [data-ob=smaller]');await m.wait_for_timeout(150)
+        ok('phone document: drawing made smaller',await m.evaluate("parseFloat(document.querySelector('#docBody img.dlab').style.width)")==w0-10)
+        # each tap moves the drawing exactly one line, also when it first shares a line with text
+        pos="(()=>{const b=document.querySelector('#docBody');return [...b.children].findIndex(c=>c.matches('img.dlab')||c.querySelector('img.dlab'))})()"
+        p0=await m.evaluate(pos);await m.tap('#objBar [data-ob=down]');await m.wait_for_timeout(150);p1=await m.evaluate(pos)
+        await m.tap('#objBar [data-ob=up]');await m.wait_for_timeout(150);p2=await m.evaluate(pos);await m.tap('#objBar [data-ob=up]');await m.wait_for_timeout(150);p3=await m.evaluate(pos)
+        n=await m.evaluate("document.querySelector('#docBody').children.length")
+        ok('phone document: drawing moves down and up one line at a time',p1==min(p0+1,n-1) and p2==p1-1 and p3==max(p2-1,0) and await m.evaluate("!!document.querySelector('#docBody img.dlab.osel')"),(p0,p1,p2,p3,n))
+        path=await dl(m,lambda:m.evaluate("window.__hms.run('docDocx')"));dx=zipfile.ZipFile(path).read('word/document.xml').decode()
+        ok('Word export keeps the drawing on the left of an Arabic page',bool(re.search(r'<w:jc w:val="end"/></w:pPr><w:r>(?:(?!</w:p>).)*<w:drawing',dx)))
+        await m.evaluate("window.__hms.setView('geo')");await m.wait_for_timeout(200)
+        ok('object bar hidden outside the document',not await m.is_visible('#objBar'))
+        # worksheet: position and size of a drawing
+        await m.evaluate("document.querySelector('#gWs').click()");await m.evaluate("window.__hms.setView('ws')");await m.wait_for_timeout(500)
+        ok('drawing sent to the worksheet is centred',await m.evaluate("window.__hms.W.getWs().items.slice(-1)[0].al==='c'"))
+        await m.evaluate("[...document.querySelectorAll('#items [data-al]')].pop().click()");await m.evaluate("[...document.querySelectorAll('#items [data-sc]')].pop().click()");await m.wait_for_timeout(300)
+        ok('worksheet: drawing position and size change',await m.evaluate("(()=>{const it=window.__hms.W.getWs().items.slice(-1)[0];return it.al==='e'&&it.sc===75})()"))
         ok('no script errors',not errs,errs[:3])
         await b.close()
     failed=[r for r in results if not r[1]]

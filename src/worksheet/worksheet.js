@@ -32,11 +32,14 @@ export const nextId=()=>ws.items.reduce((m,i)=>Math.max(m,i.id||0),0)+1;
 export function renderItems(){const E=$('#items');let n=0;const qs=ws.items.filter(i=>i.type!=='break'&&!i.full).length;
   $('#wsCount').textContent=`${num(qs)} ${t('items')}`;$('#sampleNote').classList.toggle('hidden',!ws.sample);
   if(!ws.items.length){E.innerHTML=`<p class="empty">${t('empty')}</p>`;return;}
-  E.innerHTML=ws.items.map((it,i)=>{const bt=`<div class="b"><button data-up="${i}" title="${t('up')}">↑</button><button data-dn="${i}" title="${t('down')}">↓</button>${it.type==='break'||it.type==='img'?'':`<button data-ed="${it.id}" title="${t('edit')}">✎</button>`}<button data-rm="${i}" title="${t('del')}">✕</button></div>`,hd=`<span class="hd" data-ix="${i}" title="⇅">⋮⋮</span>`;
+  E.innerHTML=ws.items.map((it,i)=>{const bt=`<div class="b"><button data-up="${i}" title="${t('up')}">↑</button><button data-dn="${i}" title="${t('down')}">↓</button>${it.type==='break'||it.type==='img'?'':`<button data-ed="${it.id}" title="${t('edit')}">✎</button>`}${(it.type==='img'||it.type==='draw')&&!it.full?`<button data-al="${i}" title="${t('figPlace')}" aria-label="${t('figPlace')}">${{c:'↔',e:'⇤'}[it.al]||'⇥'}</button><button data-sc="${i}" title="${t('figSize')}" aria-label="${t('figSize')}">${num(it.sc||100)}${ws.dir==='ltr'?'%':'٪'}</button>`:''}<button data-rm="${i}" title="${t('del')}">✕</button></div>`,hd=`<span class="hd" data-ix="${i}" title="⇅">⋮⋮</span>`;
     if(it.type==='break')return `<div class="row br">${hd}<span>${t('pageBreak')}</span>${bt}</div>`;
     const nn=it.full?'▣':num(++n);
     return `<div class="row${it.id===editId?' ed':''}">${hd}<span class="n">${nn}</span><div class="c">${it.q?`<span dir="auto">${esc(it.q)}</span>`:''}${it.tex||it.type==='draw'||it.type==='img'?`<canvas data-th="${i}"></canvas>`:''}</div>${bt}</div>`;}).join('');
   $$('#items canvas[data-th]').forEach(c=>{const it=ws.items[+c.dataset.th];if(it.type==='draw'||it.type==='img')figThumb(c,it);else thumb(c,it.tex,it.rtl,{fs:17,maxW:320,dig:it.dig});});
+  // picture position (right → centre → left) and size (100 → 75 → 50 → 125 %), one tap each
+  $$('#items [data-al]').forEach(b=>b.onclick=()=>{const it=ws.items[+b.dataset.al];change(()=>{it.al={s:'c',c:'e',e:'s'}[it.al||'s'];});});
+  $$('#items [data-sc]').forEach(b=>b.onclick=()=>{const it=ws.items[+b.dataset.sc];change(()=>{it.sc={100:75,75:50,50:125,125:100}[it.sc||100]||100;});});
   $$('#items [data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0)change(()=>{const a=ws.items;[a[i-1],a[i]]=[a[i],a[i-1]];});});
   $$('#items [data-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dn;if(i<ws.items.length-1)change(()=>{const a=ws.items;[a[i+1],a[i]]=[a[i],a[i+1]];});});
   $$('#items [data-ed]').forEach(b=>b.onclick=()=>{const it=ws.items.find(i=>i.id===+b.dataset.ed);if(it&&it.type==='draw')openDraw(it);else api.editItem(it);});
@@ -47,7 +50,7 @@ export function renderItems(){const E=$('#items');let n=0;const qs=ws.items.filt
 const IMGS=new Map();
 function getImg(src){let im=IMGS.get(src);if(!im){im=new Image();im.onload=()=>{clearTimeout(getImg.t);getImg.t=setTimeout(()=>{renderPages();renderItems();},60);};im.src=src;IMGS.set(src,im);}return im.complete&&im.naturalWidth?im:null;}
 const loadAll=()=>Promise.all(ws.items.filter(i=>i.type==='img').map(i=>new Promise(r=>{const im=IMGS.get(i.src)||(getImg(i.src),IMGS.get(i.src));if(im.complete)r();else{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true});}})));
-function figSize(it,cw,ind){const full=it.type==='img'&&it.full;let w=full?cw:Math.min(cw-ind,it.type==='draw'?520:Math.max(120,(it.w||400)*.75));let h=w*(it.h||200)/(it.w||400);const mh=PH-MG*2-230;if(h>mh){w*=mh/h;h=mh;}return {w,h,full};}
+function figSize(it,cw,ind){const full=it.type==='img'&&it.full;let w=full?cw:Math.min(cw-ind,(it.type==='draw'?520:Math.max(120,(it.w||400)*.75))*(it.sc||100)/100);let h=w*(it.h||200)/(it.w||400);const mh=PH-MG*2-230;if(h>mh){w*=mh/h;h=mh;}return {w,h,full};}
 function drawFig(x,it,X,Y,w,h){x.save();
   if(it.type==='img'){const im=getImg(it.src);if(im)x.drawImage(im,X,Y,w,h);else{x.strokeStyle='#c4cad8';x.strokeRect(X,Y,w,h);}x.restore();return;}
   const k=w/it.w;x.translate(X,Y);x.scale(k,k);x.beginPath();x.rect(0,0,it.w,it.h);x.clip();
@@ -148,7 +151,7 @@ function drawPage(c,page,pi,total,v,teacher,sc){c.width=Math.round(PW*sc);c.heig
     if(b.n)txt(`${num(b.n)})`,nx,y+20,sA,`700 17px ${FONT}`,'#1d3fa8');
     let ty=y+20;for(const ln of b.lines){txt(ln,start+(R?-ind:ind),ty,sA,QF());ty+=27;}let cy=y+b.lines.length*27;
     if(b.L){const X=R?start-ind-b.L.w:start+ind;x.fillStyle=ink;x.strokeStyle=ink;cy+=6+b.L.a;b.L.draw(X,cy);cy+=b.L.d+8;}
-    if(b.fig){cy+=6;const X=b.fig.full?left:(R?start-ind-b.fig.w:start+ind);drawFig(x,it,X,cy,b.fig.w,b.fig.h);cy+=b.fig.h+4;if(b.fig.full)continue;}
+    if(b.fig){cy+=6;const aL=R?left:left+ind,aR=R?right-ind:right,fw=b.fig.w;const X=b.fig.full?left:it.al==='c'?(aL+aR-fw)/2:it.al==='e'?(R?aL:aR-fw):(R?aR-fw:aL);drawFig(x,it,X,cy,b.fig.w,b.fig.h);cy+=b.fig.h+4;if(b.fig.full)continue;}
     if(b.A){cy+=6;x.font=`600 15px ${FONT}`;const lw=x.measureText(t('sol')).width+10;txt(t('sol'),start+(R?-ind:ind),cy+b.A.a*.35,sA,`600 15px ${FONT}`,'#1b7f3a');
       const X=R?start-ind-lw-b.A.w:start+ind+lw;x.fillStyle='#1d3fa8';x.strokeStyle='#1d3fa8';cy+=b.A.a;b.A.draw(X,cy);}
     else if(!teacher&&ws.lines){x.strokeStyle='#c4cad8';x.lineWidth=1;x.setLineDash([2,4]);for(let k=0;k<ws.lines;k++){const ly=cy+24+k*30;x.beginPath();x.moveTo(left+(R?0:ind),ly);x.lineTo(right-(R?ind:0),ly);x.stroke();}x.setLineDash([]);}}
@@ -184,7 +187,7 @@ export async function exportDocx(){toast(t('tDl'));const JSZip=(await import('js
     return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img}" name="eq${img}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${img}" name="eq${img}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;};
   const figPic=async it=>{const c=figCanvas(it,it.type==='img'?1:2),blob=await new Promise(r=>c.toBlob(r,'image/png'));img++;const id='rIdI'+img;
     rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/eq${img}.png"/>`);zip.file(`word/media/eq${img}.png`,blob);
-    const maxW=it.full?9906:it.type==='draw'?7000:8000,cxT=Math.min(maxW,it.w*15),cx=cxT*635,cy=Math.round(cx*it.h/it.w);
+    const maxW=it.full?9906:it.type==='draw'?7000:8000,cxT=Math.min(maxW,it.w*15*(it.sc||100)/100),cx=cxT*635,cy=Math.round(cx*it.h/it.w);
     return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${img}" name="fig${img}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${img}" name="fig${img}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;};
   await loadAll();let firstCopy=true;
   for(const cp of copies()){const vl=ws.versions>1?`${t('version')} ${VL()[cp.v]}`:'';
@@ -196,7 +199,7 @@ export async function exportDocx(){toast(t('tDl'));const JSZip=(await import('js
     for(const it of orderFor(cp.v)){if(it.type==='break'){body+=para('',{pb:true});continue;}n++;
       if(it.full)n--;else body+=para(run(`${num(n)}) `,{b:true,c:'1D3FA8'})+run(it.q||''),{bf:160});
       if(it.tex)body+=await eqPara(it.tex,it,'#111111',500);
-      if(it.type==='draw'||it.type==='img')body+=para(await figPic(it),{ind:it.full?0:500});
+      if(it.type==='draw'||it.type==='img')body+=para(await figPic(it),it.full?{ind:0}:it.al==='c'?{jc:'center'}:it.al==='e'?{jc:R?'left':'right'}:{ind:500});
       if(cp.teacher&&it.ans){body+=para(run(t('sol'),{b:true,c:'1B7F3A'}),{ind:500,af:40});body+=await eqPara(it.ans,it,'#1D3FA8',500);}
       else if(!cp.teacher)for(let k=0;k<ws.lines;k++)body+=para(run('.'.repeat(110),{c:'9AA3B8',sz:22}),{ind:500,af:120});}}
   const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>${body}<w:sectPr>${R?'<w:bidi/>':''}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`;

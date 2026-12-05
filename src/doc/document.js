@@ -59,7 +59,7 @@ export function cmd(name,arg){if(name!=='find')restoreRange();const b=curBlock()
     case 'tableOp':tableOp(arg);break;
     case 'image':exec('insertHTML',`<img class="dimg" src="${arg.src}" style="width:${arg.w||50}%" alt="">`);break;
     case 'drawing':exec('insertHTML',`<img class="dimg ddraw" src="${arg.src}" data-draw="${esc(JSON.stringify(arg.data))}" style="width:60%" alt="">`);break;
-    case 'labimg':exec('insertHTML',`<img class="dimg dlab" data-lab="${arg.kind}" data-state="${esc(JSON.stringify(arg.state))}" src="${arg.src}" style="width:${arg.w||80}%" alt="">`);break;
+    case 'labimg':exec('insertHTML',`<img class="dimg dlab" data-lab="${arg.kind}" data-state="${esc(JSON.stringify(arg.state))}" src="${arg.src}" style="width:${arg.w||80}%;display:block;margin:6px auto" alt="">`);break;
     case 'textbox':exec('insertHTML',`<div class="tbox" style="width:45%"><p>${esc(t('tboxText'))}</p></div><p><br></p>`);break;
     case 'columns':exec('insertHTML',`<div class="cols" style="column-count:${arg}"><p>${esc(t('colsText'))}</p></div><p><br></p>`);break;
     case 'pagebreak':exec('insertHTML','<div class="pb" contenteditable="false"></div><p><br></p>');break;
@@ -74,6 +74,14 @@ function tableOp(op){const cell=closestEl('td,th');if(!cell)return;const tr=cell
   else if(op==='delCol'){const n=tr.children.length;table.querySelectorAll('tr').forEach(r=>{if(n>1&&r.children[ci])r.children[ci].remove();});if(n<=1)table.remove();}
   else if(op==='delTable')table.remove();
   else if(op==='header'){const first=table.querySelector('tr');[...first.children].forEach(c=>{const n=document.createElement(c.tagName==='TH'?'td':'th');n.innerHTML=c.innerHTML;c.replaceWith(n);});}}
+/* move a picture/drawing/text box one line up (-1) or down (1): it is first given its own line, then that line swaps with its neighbour */
+function moveObj(el,dir){const B=body();let line=el;while(line.parentElement&&line.parentElement!==B)line=line.parentElement;if(line.parentElement!==B)return;
+  if(line===el){const w=document.createElement('p');el.before(w);w.appendChild(el);line=w;} // a picture straight in the page body gets a line of its own
+  const alone=[...line.childNodes].every(n=>n===el||(n.nodeType===3&&!n.textContent.trim())||n.nodeName==='BR');
+  // sharing a line with text: taking it onto its own line just above or below that text is already one step
+  if(!alone){const np=document.createElement('p');np.appendChild(el);if(dir<0)line.before(np);else line.after(np);el.scrollIntoView({block:'nearest'});return;}
+  const nb=dir<0?line.previousElementSibling:line.nextElementSibling;if(nb){if(dir<0)nb.before(line);else nb.after(line);}
+  el.scrollIntoView({block:'nearest'});}
 export function tableAtCaret(){return !!closestEl('td,th');}
 /* ---------- selected objects (equation, picture, drawing, text box) ---------- */
 function selectObj(el){$$('#docBody .osel').forEach(x=>x.classList.remove('osel'));selObj=el;if(el)el.classList.add('osel');api.onSelect&&api.onSelect(el);}
@@ -82,6 +90,7 @@ export function objOp(op,v){const el=selected();if(!el)return;
   if(op==='width'){el.style.width=v+'%';}
   else if(op==='float'){el.style.float=v==='none'?'':v;el.style.display=v==='center'?'block':'';el.style.margin=v==='center'?'6px auto':v==='none'?'':'4px 8px';if(v==='center')el.style.float='';}
   else if(op==='delete'){el.remove();selectObj(null);}
+  else if(op==='move')moveObj(el,v);
   else if(op==='mode'&&el.classList.contains('meq')){el.dataset.mode=v;const p=el.closest('p');if(v==='block'){const np=document.createElement('p');np.className='eqline';el.replaceWith(np);np.appendChild(el);}else if(p&&p.classList.contains('eqline'))p.classList.remove('eqline');renderEq(el);}
   else if(op==='pt'&&el.classList.contains('meq')){el.dataset.pt=v;renderEq(el);}
   changed();api.onSelect&&api.onSelect(el);}

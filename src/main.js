@@ -267,7 +267,17 @@ function renderProps(light){if(ui.view==='doc'){if(!light)renderDocProps();retur
   P.querySelectorAll('#pDpi button').forEach(b=>b.onclick=()=>{opt.dpi=+b.dataset.v;saveOpt();renderProps();});
   const codeIn=(id,f)=>{$('#'+id).oninput=e=>{eq[f]=e.target.value;saveEq();ed.setField(f);ed.refresh();syncMML();};$('#'+id).onfocus=()=>{target='code';};};codeIn('cfx','fx');codeIn('cfa','fa');
   syncMML();}
-function renderDocProps(){const P=$('#sideR'),o=D.selected(),s=D.getDoc().setup,st=D.stats();P.dataset.env='doc';
+/* floating bar for the selected picture/drawing/equation in the document — on phones and tablets the properties panel is hidden (bug B-40) */
+function objBar(){let B=$('#objBar');const o=ui.view==='doc'&&narrow()?D.selected():null;if(!o){if(B)B.remove();return;}
+  if(!B){B=document.createElement('div');B.id='objBar';B.className='objbar';document.body.appendChild(B);}
+  const isEq=o.classList.contains('meq'),isLab=o.classList.contains('dlab'),b=(a,label,inner)=>`<button data-ob="${a}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</button>`;
+  B.innerHTML=(isEq?b('edit',t('edit'),ic('pencil',18)):
+    b('right',t('alRight'),'⇥')+b('center',t('alCenter'),'↔')+b('left',t('alLeft'),'⇤')+b('smaller',t('objSmaller'),'−')+b('bigger',t('objBigger'),'+')+(isLab?b('lab',t('objEditLab'),ic('pencil',18)):''))+
+    b('up',t('objUp'),ic('up',18))+b('down',t('objDown'),ic('down',18))+b('del',t('remove'),ic('trash',18));
+  B.querySelectorAll('[data-ob]').forEach(x=>x.onclick=e=>{e.preventDefault();const a=x.dataset.ob,w=parseFloat(o.style.width)||50;
+    if(a==='edit')editDocEq(o);else if(a==='lab')editLab(o);else if(a==='del')D.objOp('delete');else if(a==='up')D.objOp('move',-1);else if(a==='down')D.objOp('move',1);
+    else if(a==='smaller')D.objOp('width',Math.max(10,w-10));else if(a==='bigger')D.objOp('width',Math.min(100,w+10));else D.objOp('float',a);});}
+function renderDocProps(){objBar();const P=$('#sideR'),o=D.selected(),s=D.getDoc().setup,st=D.stats();P.dataset.env='doc';
   let h=`<h2 style="margin:0;font-size:15px;display:flex;gap:6px;align-items:center">${ic('settings',16)}${t('props')}</h2>`;
   if(o){const isEq=o.classList.contains('meq');h+=`<div class="pcard"><h3>${t(isEq?'objEq':o.classList.contains('tbox')?'tbox':'objImg')}</h3>`;
     if(isEq)h+=`<div class="acts"><button class="btn sm pri" id="oEdit">${ic('pencil',15)}${t('edit')}</button></div><span class="seg" id="oMode"><button data-v="inline" class="${o.dataset.mode!=='block'?'on':''}">${t('inlineM')}</button><button data-v="block" class="${o.dataset.mode==='block'?'on':''}">${t('blockM')}</button></span>
@@ -321,10 +331,12 @@ function renderPlotProps(){const P=$('#sideR');P.dataset.env='plot';P.innerHTML=
 // figures travel to the document (and come back for editing) and to the worksheet
 function syncLabBtns(){['gDoc','pDoc','sDoc','stDoc'].forEach(id=>{const b=$('#'+id);if(b)b.textContent=t(labTarget&&labTarget.img&&labTarget.img.isConnected?'docUpdate':'toDoc');});}
 const LABS={geo:()=>[GEO,GEO.getGeo,GEO.setGeo],plot:()=>[PL,PL.getPlot,PL.setPlot],solid:()=>[SO,SO.getSolids,SO.setSolids],stats:()=>[SL,SL.getStats,SL.setStats]};
-function labToDoc(kind){const [L,get]=LABS[kind](),c=L.toCanvas(2),src=c.toDataURL('image/png'),state=get();
-  if(labTarget&&labTarget.img&&labTarget.img.isConnected&&labTarget.kind===kind){D.updateLab(labTarget.img,src,state);labTarget=null;setView('doc');toast(t('docSent'));return;}
-  labTarget=null;setView('doc');D.cmd('labimg',{kind,state,src,w:80});toast(t('docSent'));}
-function labToWs(kind){const L=LABS[kind]()[0],c=L.toCanvas(2);W.change(()=>W.getWs().items.push({id:W.nextId(),type:'img',q:'',src:c.toDataURL('image/png'),w:c.width/2,h:c.height/2}));toast(t('tAdded'));}
+// a lab canvas that is not on screen has no size: its picture would be empty, so nothing is sent
+const emptyFig=c=>{if(c&&c.width&&c.height)return false;toast(t('figEmptyCanvas'));return true;};
+function labToDoc(kind){const [L,get]=LABS[kind](),c=L.toCanvas(2);if(emptyFig(c))return;const src=c.toDataURL('image/png'),state=get();
+  if(labTarget&&labTarget.img&&labTarget.img.isConnected&&labTarget.kind===kind){D.updateLab(labTarget.img,src,state);labTarget=null;setView('doc');toast(t('docSentFig'));return;}
+  labTarget=null;setView('doc');D.cmd('labimg',{kind,state,src,w:80});toast(t('docSentFig'));}
+function labToWs(kind){const L=LABS[kind]()[0],c=L.toCanvas(2);if(emptyFig(c))return;W.change(()=>W.getWs().items.push({id:W.nextId(),type:'img',q:'',src:c.toDataURL('image/png'),w:c.width/2,h:c.height/2,al:'c'}));toast(t('tAdded'));}
 function editLab(img){let st=null;try{st=JSON.parse(img.dataset.state);}catch(e){}if(!st)return;const kind=img.dataset.lab;labTarget={img,kind};if(!LABS[kind])return;LABS[kind]()[2](st);setView(kind);}
 // the worked solution (law, substitution, result) goes to the document as equations
 function stepsToDoc(kind){const L=kind==='solid'?SO:SL,list=L.resultTex();if(!list.length){toast(t('tWrite'));return;}const rtl=(kind==='solid'?SO.getSolids():SL.getStats()).ar??(lang==='ar');setView('doc');for(const tex of list)D.insertEquation({tex,rtl,dig:rtl?'h':'w'},'block');toast(t('docSent'));}
@@ -395,7 +407,7 @@ function editItem(it){editId=it.id;W.setEditId(it.id);eq.fq=it.q||'';eq.fx=it.te
 function endEdit(clear){editId=null;W.setEditId(null);if(clear)clearFields();setAddLabel();}
 function clearFields(){eq.fq='';eq.fx='';eq.fa='';$('#fq').value='';saveEq();ed.reset();syncCode();setAddLabel();}
 function setAddLabel(){$('#addBtn').innerHTML=ic(editId!=null?'check':'listPlus',17)+t(editId!=null?'updWs':'addWs');$('#cancelEdit').classList.toggle('hidden',editId==null);}
-function setView(v){ui.view=v;saveUi();$('#app').classList.toggle('labmode',['geo','plot','solid','stats','exam'].includes(v));$('#app').classList.toggle('examview',v==='exam');setTimeout(()=>{const b=document.querySelector(`#viewSeg [data-v="${v}"]`);if(b)b.scrollIntoView({inline:'nearest',block:'nearest'});},0);$$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#eqView').classList.toggle('hidden',v!=='eq');$('#wsView').classList.toggle('hidden',v!=='ws');$('#docView').classList.toggle('hidden',v!=='doc');$('#geoView').classList.toggle('hidden',v!=='geo');$('#plotView').classList.toggle('hidden',v!=='plot');$('#solidView').classList.toggle('hidden',v!=='solid');$('#statsView').classList.toggle('hidden',v!=='stats');$('#examView').classList.toggle('hidden',v!=='exam');
+function setView(v){ui.view=v;const ob=$('#objBar');if(ob&&v!=='doc')ob.remove();saveUi();$('#app').classList.toggle('labmode',['geo','plot','solid','stats','exam'].includes(v));$('#app').classList.toggle('examview',v==='exam');setTimeout(()=>{const b=document.querySelector(`#viewSeg [data-v="${v}"]`);if(b)b.scrollIntoView({inline:'nearest',block:'nearest'});},0);$$('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#eqView').classList.toggle('hidden',v!=='eq');$('#wsView').classList.toggle('hidden',v!=='ws');$('#docView').classList.toggle('hidden',v!=='doc');$('#geoView').classList.toggle('hidden',v!=='geo');$('#plotView').classList.toggle('hidden',v!=='plot');$('#solidView').classList.toggle('hidden',v!=='solid');$('#statsView').classList.toggle('hidden',v!=='stats');$('#examView').classList.toggle('hidden',v!=='exam');
   if(v==='doc'&&ui.rtab!=='doc'){ui.prevTab=ui.rtab;ui.rtab='doc';renderRibbon();}else if(v!=='doc'&&ui.rtab==='doc'){ui.rtab=ui.prevTab&&ui.prevTab!=='doc'?ui.prevTab:'basic';renderRibbon();}
   if(v==='ws')W.renderWs();else if(v==='doc'){D.applySetup();}else if(v==='geo'){GEO.draw();}else if(v==='plot'){PL.draw();}else if(v==='solid'){SO.draw();}else if(v==='stats'){SL.draw();}else if(v==='exam'){SX.refresh();}else ed.draw();syncLabBtns();syncDocBtns();renderProps();status();}
 function ensureDoc(){if(ui.view!=='doc')setView('doc');}

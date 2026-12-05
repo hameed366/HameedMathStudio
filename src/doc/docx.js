@@ -36,12 +36,16 @@ export async function docToDocx(docObj,host){const JSZip=(await import('jszip'))
   const align=(el,rtl)=>{const ta=el.style.textAlign||el.getAttribute('align');if(!ta)return '';const m={right:rtl?'start':'right',left:rtl?'end':'left',center:'center',justify:'both'};return m[ta]?`<w:jc w:val="${m[ta]==='start'?'right':m[ta]==='end'?'left':m[ta]}"/>`:'';};
   const isRtl=(el,inh)=>{const d=el.getAttribute&&el.getAttribute('dir');return d?d==='rtl':inh;};
   const HSZ={H1:40,H2:32,H3:28,H4:26};
+  // picture position: float right/left → that side; centred or not set → centre (in a right-to-left paragraph Word's start is the right)
+  const picJc=(img,rtl)=>{const f=img.style.float;return `<w:jc w:val="${f==='right'?(rtl?'start':'right'):f==='left'?(rtl?'end':'left'):'center'}"/>`;};
   async function para(el,rtl,ctx,extra=''){const r2=isRtl(el,rtl),st={rtl:r2};if(HSZ[el.tagName]){st.b=1;st.sz=HSZ[el.tagName];st.color='0F2347';}
     const style=HSZ[el.tagName]?`<w:pStyle w:val="Heading${el.tagName[1]}"/>`:'';const lh=parseFloat(el.style.lineHeight);
     const eqOnly=el.classList&&el.classList.contains('eqline');
+    // a line holding only a picture takes the picture's position (right / centre / left) in Word
+    const pics=el.querySelectorAll?el.querySelectorAll('img'):[];const onlyPic=pics.length===1&&!el.textContent.trim()?pics[0]:null;
     if(eqOnly){const q=el.querySelector('.meq');if(q&&!(ctx.eqImages||(q.dataset.rtl==='1'&&ctx.arImages)))return `<w:p><w:pPr>${r2?'<w:bidi/>':''}</w:pPr>${toOMML(q.dataset.tex||'',{rtl:q.dataset.rtl==='1',dig:q.dataset.dig,visual:true,para:true})}</w:p>`;}
     if(el.classList&&el.classList.contains('aline'))extra+='<w:pBdr><w:bottom w:val="dotted" w:sz="6" w:space="1" w:color="9AA3B5"/></w:pBdr><w:spacing w:before="200" w:after="0"/>';
-    return `<w:p><w:pPr>${style}${extra}${r2?'<w:bidi/>':''}${lh?`<w:spacing w:line="${Math.round(lh*240)}" w:lineRule="auto"/>`:''}${eqOnly?'<w:jc w:val="center"/>':align(el,r2)}</w:pPr>${await runs(el,st,ctx)}</w:p>`;}
+    return `<w:p><w:pPr>${style}${extra}${r2?'<w:bidi/>':''}${lh?`<w:spacing w:line="${Math.round(lh*240)}" w:lineRule="auto"/>`:''}${eqOnly?'<w:jc w:val="center"/>':onlyPic?picJc(onlyPic,r2):align(el,r2)}</w:pPr>${await runs(el,st,ctx)}</w:p>`;}
   async function table(el,rtl,ctx){const rows=[...el.querySelectorAll(':scope > tbody > tr, :scope > tr')],nc=Math.max(1,...rows.map(r=>r.children.length)),colW=Math.floor(tw(pw-s.ml-s.mr)/nc);
     const nb=el.classList.contains('nb');let x=`<w:tbl><w:tblPr>${rtl?'<w:bidiVisual/>':''}<w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(b=>nb?`<w:${b} w:val="nil"/>`:`<w:${b} w:val="single" w:sz="6" w:space="0" w:color="8A93A8"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${Array(nc).fill(`<w:gridCol w:w="${colW}"/>`).join('')}</w:tblGrid>`;
     for(const r of rows){x+=`<w:tr>${el.classList.contains('qk')||r.classList.contains('qk')?'<w:trPr><w:cantSplit/></w:trPr>':''}`;for(const c of r.children){const th=c.tagName==='TH';const inner=[...c.childNodes].some(n=>n.nodeType===1&&/^(P|DIV|H\d|UL|OL)$/.test(n.tagName))?await blocks(c,rtl,ctx):`<w:p><w:pPr>${rtl?'<w:bidi/>':''}<w:jc w:val="center"/></w:pPr>${await runs(c,{rtl,b:th?1:0},ctx)}</w:p>`;
@@ -57,7 +61,7 @@ export async function docToDocx(docObj,host){const JSZip=(await import('jszip'))
       if(tag==='TABLE'){out+=await table(n,r2,ctx);continue;}
       if(tag==='UL'||tag==='OL'){const id=tag==='OL'?2:1;numUsed.add(id);for(const li of n.children)out+=await para(li,isRtl(li,r2),ctx,`<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${id}"/></w:numPr>`);continue;}
       if(tag==='HR'){out+='<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="8A93A8"/></w:pBdr></w:pPr></w:p>';continue;}
-      if(tag==='IMG'){out+=`<w:p><w:pPr>${r2?'<w:bidi/>':''}<w:jc w:val="center"/></w:pPr>${await imgRun(n,textW)}</w:p>`;continue;}
+      if(tag==='IMG'){out+=`<w:p><w:pPr>${r2?'<w:bidi/>':''}${picJc(n,r2)}</w:pPr>${await imgRun(n,textW)}</w:p>`;continue;}
       if(/^(P|H1|H2|H3|H4|BLOCKQUOTE|LI)$/.test(tag)){out+=await para(n,r2,ctx);continue;}
       if(tag==='DIV'||tag==='SECTION'){const hasBlock=[...n.childNodes].some(c=>c.nodeType===1&&/^(P|DIV|H\d|UL|OL|TABLE)$/.test(c.tagName));out+=hasBlock?await blocks(n,r2,ctx):await para(n,r2,ctx);continue;}
       out+=`<w:p><w:pPr>${r2?'<w:bidi/>':''}</w:pPr>${await runs({childNodes:[n]},{rtl:r2},ctx)}</w:p>`;}

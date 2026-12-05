@@ -355,3 +355,9 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 .dglist{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:4px}.dglist h4{margin:10px 0 2px;color:var(--navy);font-size:14px}
 .dgrow{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;align-items:start;padding:5px 6px;border-radius:8px;background:var(--soft)}.dgrow small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .dgi{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px}.dgrow.pass .dgi{background:#d7efdd;color:#14692f}.dgrow.warn .dgi{background:#ffe9b8;color:#8a5a00}.dgrow.fail .dgi{background:#fbd0d0;color:#a11}
+/* floating bar for the selected object in the document (phones/tablets) */
+.objbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(52px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:4px;padding:6px;border-radius:14px;background:var(--panel,#fff);border:1px solid var(--line,#d8dce6);box-shadow:0 6px 24px rgba(15,35,70,.18);max-width:calc(100vw - 16px);overflow-x:auto}
+.objbar button{min-width:42px;height:42px;border:0;border-radius:10px;background:transparent;color:var(--ink,#13213f);font-size:20px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.objbar button:active{background:var(--hover,#eef1f7)}
+.objbar [data-ob=del]{color:#c62828}
+body:has(#objBar) .toast{bottom:118px} /* keep messages above the object bar */
