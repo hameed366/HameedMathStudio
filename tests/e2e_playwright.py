@@ -295,6 +295,16 @@ async def main():
         m.on('pageerror',lambda e:errs.append('M '+str(e)));await m.route('https://fonts.**/**',lambda r:r.abort())
         await m.goto(F);await m.wait_for_timeout(1200);w=await m.evaluate('document.documentElement.scrollWidth');ok('phone: no sideways scroll',w<=391,w)
         await m.screenshot(path=os.path.join(OUT,'phone.png'))
+        # regression B-39: on a phone the geometry delete/clear buttons were only in the hidden side panel
+        await m.evaluate("window.__hms.setView('geo')");await m.wait_for_timeout(500)
+        ok('phone geometry: delete button visible',await m.is_visible('#gTrash'))
+        n0=await m.evaluate("window.__hms.GEO?window.__hms.GEO.getG().objs.length:-1")
+        await m.evaluate("{const G=window.__hms.GEO;const o=G.getG().objs.find(o=>o.type==='point');if(o)G.select([o.id]);}")
+        await m.tap('#gTrash');await m.wait_for_timeout(200)
+        n1=await m.evaluate("window.__hms.GEO.getG().objs.length")
+        ok('phone geometry: deletes the selected point',0<=n1<n0,(n0,n1))
+        await m.tap('#gTrash');await m.wait_for_timeout(300);await m.click('#dlg .btn.dng, #dlg [data-yes], #dlg .acts .btn.pri')
+        await m.wait_for_timeout(200);ok('phone geometry: clears the whole figure after asking',await m.evaluate("window.__hms.GEO.getG().objs.length")==0)
         ok('no script errors',not errs,errs[:3])
         await b.close()
     failed=[r for r in results if not r[1]]

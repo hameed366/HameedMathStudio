@@ -536,7 +536,9 @@ function refreshAll(){syncWhich();syncDocBtns();apply();renderMenus();renderRibb
   $$('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===lang));$$('#ctxSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===eq.rtl));const cs=$('#ctxSeg');if(cs){cs.title=t('ctxSym');cs.setAttribute('aria-label',t('ctxSym'));}$$('#fSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===ed.fid));
   $('#fq').value=eq.fq||'';['tglL','tglR','focusBtn','fullBtn','vUndo','vRedo','kbBtn'].forEach(id=>{const m={tglL:'panelL',tglR:'panelR',focusBtn:'focus',fullBtn:'max',vUndo:'undo',vRedo:'redo',kbBtn:'keyboard'};$('#'+id).innerHTML=ic(m[id]);});
   $('#kbBtn').classList.toggle('on',ui.kb);ed.draw();if(ui.view==='ws')W.renderWs();
-  const icm={gUndo:'undo',gRedo:'redo',gZin:'zoomIn',gZout:'zoomOut',gHome:'focus',pZin:'zoomIn',pZout:'zoomOut',pHome:'focus',sHome:'focus'};for(const [id,n] of Object.entries(icm)){const b=$('#'+id);if(b)b.innerHTML=ic(n);}
+  const icm={gTrash:'trash',gUndo:'undo',gRedo:'redo',gZin:'zoomIn',gZout:'zoomOut',gHome:'focus',pZin:'zoomIn',pZout:'zoomOut',pHome:'focus',sHome:'focus'};for(const [id,n] of Object.entries(icm)){const b=$('#'+id);if(b)b.innerHTML=ic(n);}
+  // geometry: one visible delete button (the properties panel with «حذف» and «مسح الرسم» is hidden on phones)
+  const gt=$('#gTrash');if(gt){gt.title=t('geoTrash');gt.setAttribute('aria-label',t('geoTrash'));gt.onclick=()=>{if(GEO.selection().length){GEO.styleSel('delete');renderGeoProps();}else if(GEO.getG().objs.length)confirmDialog(t('clearFigQ'),()=>{GEO.clearAll();renderGeoProps();});else toast(t('geoEmpty'));};}
   $$('#geoTools [data-t]').forEach(b=>{const tl=GEO.TOOL_LIST.find(x=>x[0]===b.dataset.t);if(tl){b.title=t(tl[1]);b.querySelector('span').textContent=t(tl[1]);}});
   if($('#plotHelp'))$('#plotHelp').innerHTML=t('plotHelp');syncLabBtns();SO.renderSide();SO.hint();SL.renderSide();if(ui.view==='exam')SX.refresh();if(ui.view==='geo')GEO.draw();if(ui.view==='plot')PL.draw();if(ui.view==='solid')SO.draw();if(ui.view==='stats')SL.draw();}
 
