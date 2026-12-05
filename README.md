@@ -61,3 +61,12 @@ npm run build:single       # single self-contained HTML (dist-single/)
 Enable Pages with **Settings → Pages → Source: GitHub Actions**. See [REPORT.md](REPORT.md) for the feature matrix and status.
 
 Libraries: [Lucide](https://lucide.dev) icons (ISC), [JSZip](https://stuk.github.io/jszip/) (MIT), [jsPDF](https://github.com/parallax/jsPDF) (MIT), [PDF.js](https://mozilla.github.io/pdf.js/) (Apache-2.0), [Vite](https://vitejs.dev) (MIT). Fonts from Google Fonts under the SIL Open Font License (Amiri, IBM Plex Sans Arabic, Noto Naskh Arabic, Scheherazade New).
+
+
+## الخطوط | Fonts
+- **مدمجة في التطبيق (ترخيص SIL OFL 1.1، تعمل دون إنترنت):** Amiri، IBM Plex Sans Arabic، Readex Pro، Arapey — دون تعديل، مضغوطة بصيغة WOFF2. نص الترخيص في `src/assets/fonts/OFL.txt`.
+- **خطوطك الخاصة** (مثل Cambria Math وخطوط ZA وزواوي وغيرها): أضفها من الإعدادات ← الخطوط ← «إضافة خطوط من جهازك» (عدة ملفات معًا). تبقى على جهازك ولا تُنشر لأنها مملوكة لأصحابها. خطوط الرموز تظهر في تبويب «رموز خطوطي» في لوحة المفاتيح، وتُدرج رموزها في المعادلات.
+- Built-in fonts are OFL-licensed and work offline. Your own fonts stay on your device; symbol fonts appear in the “My symbol fonts” keyboard tab.
+
+## أشكال الرموز العربية | Arabic symbol shapes
+الإعدادات ← «أشكال الرموز في السياق العربي»: إشارات المقارنة، الأسهم، التكامل، الجذر — معكوسة أو كما هي حسب كتابك. وقوالب بكل الصيغ الشائعة للتباديل والتوافيق والاحتمال والمشتقة والفترات والنهاية.

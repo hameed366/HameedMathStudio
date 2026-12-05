@@ -36,7 +36,7 @@ const D={
  matrixT:['مصفوفة بحجم مخصص','Custom matrix'],rows:['صفوف','Rows'],cols:['أعمدة','Columns'],mType:['النوع','Type'],insert:['إدراج','Insert'],
  scTitle:['اختصارات الكتابة','Typing shortcuts'],scHint:['اكتب الاختصار داخل المعادلة ثم اضغط مسافة ليتحول.','Type the shortcut inside the equation, then press Space to convert it.'],scTrigger:['الاختصار','Shortcut'],scTex:['يتحول إلى (LaTeX)','Becomes (LaTeX)'],scReset:['استعادة الافتراضي','Restore defaults'],
  keysTitle:['اختصارات لوحة المفاتيح','Keyboard shortcuts'],
- setTitle:['الإعدادات','Settings'],accent:['لون الواجهة','Interface colour'],arFont:['خط الحروف العربية في المعادلات','Arabic letters font in equations'],importFont:['استيراد خط من جهازك','Import a font from your device'],fontAdded:['أُضيف الخط','Font added'],
+ setTitle:['الإعدادات','Settings'],accent:['لون الواجهة','Interface colour'],arFont:['خط الحروف العربية في المعادلات','Arabic letters font in equations'],importFont:['إضافة خطوط من جهازك','Add fonts from your device'],fontAdded:['أُضيف الخط','Font added'],
  qat:['شريط الوصول السريع','Quick access toolbar'],qatHint:['اختر الأزرار التي تظهر في الشريط العلوي.','Choose which buttons appear in the top bar.'],
  aboutBody:['استوديو رياضيات عربي وإنجليزي يعمل في المتصفح: محرر معادلات بصري، ورقة عمل واختبارات بعدة نماذج، وتصدير إلى Word وPDF والصور. هذه المرحلة الأولى من المشروع.','An Arabic and English math studio in the browser: a visual equation editor, worksheets and multi-version tests, and export to Word, PDF and images. This is phase one of the project.'],
  contact:['تواصل','Contact'],copyMail:['نسخ البريد','Copy email'],tMail:['نُسخ البريد','Email copied'],

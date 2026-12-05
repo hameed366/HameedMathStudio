@@ -12,6 +12,8 @@ function om(n,o){if(!n)return '';const V=o.vis;
     case 'sym':{let v=digits(n.v,o);if(V&&!isNum(v)&&!AR.test(v))v=mirror(v);if(BIGOP.has(v))return run(v,true);return run(v,isNum(v)||AR.test(v)||!/^[a-zA-Z]$/.test(v),AR.test(v));}
     case 'op':return run(V?mirror(n.v):n.v,true);
     case 'txt':return run(n.v,true,AR.test(n.v));
+    // a symbol-font glyph keeps its font in Word (it shows correctly where that font is installed)
+    case 'fg':{const f=esc(n.f);return `<m:r><m:rPr><m:sty m:val="p"/></m:rPr><w:rPr><w:rFonts w:ascii="${f}" w:hAnsi="${f}" w:cs="${f}"/></w:rPr><m:t xml:space="preserve">${esc(String.fromCodePoint(n.c))}</m:t></m:r>`;}
     case 'frac':return `<m:f><m:num>${om(n.n,o)}</m:num><m:den>${om(n.d,o)}</m:den></m:f>`;
     case 'sqrt':return n.idx?`<m:rad><m:deg>${om(n.idx,o)}</m:deg><m:e>${om(n.c,o)}</m:e></m:rad>`:`<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>${om(n.c,o)}</m:e></m:rad>`;
     case 'script':{const bv=n.b&&(n.b.t==='sym'||n.b.t==='txt')?n.b.v:'';

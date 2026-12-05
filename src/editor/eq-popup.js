@@ -3,6 +3,7 @@
 import {createEditor} from './visual-editor.js';
 import {KEYS} from './catalog.js';
 import {thumb} from '../core/render.js';
+import {store} from '../core/store.js';
 import {lang,t as tt} from '../i18n.js';
 const tx=(a,e)=>lang==='ar'?a:e;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,7 +13,7 @@ const TABS=()=>{const ar=lang==='ar';return [
   ['tpl',tx('كسر وأس وجذر','Fractions & powers'),['\\frac{|}{}','^{|}','\\sqrt{|}','\\sqrt[|]{}','_{|}','\\left(|\\right)','\\left\\vert |\\right\\vert ','\\overline{|}',ar?'\\frac{|}{} \\frac{}{}':'|\\frac{}{}','\\left[|\\right]','\\begin{cases} | \\\\  \\end{cases}','\\binom{|}{}']],
   ['let',tx('حروف','Letters'),ar?KEYS.ar:KEYS.en],
   ['sym',tx('رموز','Symbols'),['\\pi ','\\degree ','\\angle ','\\triangle ','\\perp ','\\parallel ','\\cong ','\\sim ','\\pm ','\\ne ','\\approx ','\\le ','\\ge ','\\infty ','\\in ','\\notin ','\\subset ','\\cup ','\\cap ','\\emptyset ','\\Rightarrow ','\\therefore ','\\%','\\cdot ']],
-  ['gr',tx('يونانية','Greek'),KEYS.gr]];};
+  ['gr',tx('يونانية','Greek'),KEYS.gr]].concat(Object.keys(store.get('hms-userglyphs',{})).length?[['uf',tx('رموز خطوطي','My symbol fonts'),Object.entries(store.get('hms-userglyphs',{})).flatMap(([f,cps])=>cps.map(c=>`\\fglyph{${f}}{${c.toString(16).toUpperCase()}} `))]]:[]);};
 let open_=null;
 export function openEqPopup(tex,cb,{rtl=lang==='ar'}={}){if(open_)open_.close();
   const st={fx:String(tex||''),fa:''},O=document.createElement('div');O.className='eqov';

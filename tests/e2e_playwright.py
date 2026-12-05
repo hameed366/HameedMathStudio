@@ -271,6 +271,12 @@ async def main():
         ok('math context switch: دس becomes dx',await pg.evaluate("window.__hms.eq().fx")=='\\int x \\,dx',await pg.evaluate("window.__hms.eq().fx"))
         await pg.click('#ctxSeg [data-v="1"]');await pg.click('#langSeg [data-v=ar]');await pg.wait_for_timeout(300)
         ok('back to Arabic symbols',await pg.evaluate("window.__hms.eq().fx")=='\\int س \\,دس')
+        # built-in fonts work offline; Arabic symbol shapes setting
+        ok('built-in fonts available offline',await pg.evaluate("Promise.all(['Amiri','IBM Plex Sans Arabic','Readex Pro','Arapey'].map(f=>document.fonts.load('20px \\''+f+'\\'','ا'))).then(r=>r.every(x=>x.length>0))"))
+        await pg.evaluate("window.__hms.setView('eq')");await pg.evaluate("window.__hms.run('settings')");await pg.wait_for_timeout(400)
+        ok('symbol shape settings with previews',await pg.locator('[data-form]').count()==4 and await pg.locator('[data-fprev]').count()==4)
+        await pg.click('[data-form=root] [data-v="0"]');ok('shape choice saved',await pg.evaluate("JSON.parse(localStorage.getItem('hms-opt')).forms.root===false"));await pg.click('[data-form=root] [data-v="1"]')
+        await pg.keyboard.press('Escape');await pg.evaluate("document.querySelector('#ov')&&document.querySelector('#ov').click()")
         # library, projects
         await pg.click('#sheet');await pg.keyboard.type('7')
         await pg.evaluate("window.__hms.run('libSave')");ok('saved to library',await pg.locator('#sideBody .libi').count()>=1)

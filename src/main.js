@@ -1,4 +1,5 @@
 /* Hameed Math Studio Pro — application shell */
+import './fonts.css';
 import './styles.css';
 import {SYM_TABS,CONSTS,GREEK_TEX,MED,convertDir,setFonts} from './core/engine.js';
 import {thumb,eqPng,eqJpg,eqSvg,readPng,readSvg} from './core/render.js';
@@ -28,6 +29,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const SAMPLE_EQ={fx:'\\frac{س + ١}{٢} = \\sqrt{١٦} + ٣^{٢}',fa:'',fq:'حل المعادلة:',rtl:true,dig:'h'};
 let eq=Object.assign({},SAMPLE_EQ,store.get('hms-eq',{}));
 let opt=Object.assign({pt:16,dpi:300,bg:'clear',color:'#111111'},store.get('hms-opt',{}));
+Object.assign(MED.form,opt.forms||{});   // Arabic symbol shapes chosen by the teacher
 let ui=Object.assign({view:'eq',rtab:'basic',side:'lib',showL:true,showR:true,kb:true,kbTab:'h',zoom:1,theme:'light',accent:'#c9a227',arFont:'Amiri',qat:['undo','redo','copyImg','exPng','exDocx','addWs']},store.get('hms-ui',{}));
 let shortcuts=store.get('hms-shortcuts',null)||DEFAULT_SHORTCUTS.map(s=>[...s]);
 let recent=store.get('hms-recent',[]),favs=store.get('hms-favs',[]),lib=store.get('hms-lib',[]),eqHistory=store.get('hms-eqhist',[]);
@@ -133,7 +135,7 @@ function renderRibbon(){$('#rtabs').innerHTML=RIBBON.map(r=>`<button data-r="${r
     h+=grp(t('optsG'),`${cb('toggleKb')}${cb('settings')}`);}
   else if(R.id==='doc'){const bb=(c,label,icn,extra='')=>`<button class="rbtn sm" data-d="${c}" title="${esc(label)}" ${extra}>${icn}<span>${esc(label)}</span></button>`;
     const tb=(c,label,glyph,arg='')=>`<button class="rbtn sm" data-d="${c}" data-a="${arg}" title="${esc(label)}"><b style="font:600 15px Georgia,serif;min-width:16px">${glyph}</b></button>`;
-    h+=grp(t('fontG'),`<div class="rcol"><select class="rsel" id="dFont">${['IBM Plex Sans Arabic','Amiri','Noto Naskh Arabic','Scheherazade New','Arial','Times New Roman'].map(f=>`<option>${f}</option>`).join('')}</select><select class="rsel" id="dSize">${[9,10,11,12,13,14,16,18,20,24,28,32,40].map(n=>`<option ${n===12?'selected':''}>${n}</option>`).join('')}</select>
+    h+=grp(t('fontG'),`<div class="rcol"><select class="rsel" id="dFont">${DOC_FONTS().map(f=>`<option>${f}</option>`).join('')}</select><select class="rsel" id="dSize">${[9,10,11,12,13,14,16,18,20,24,28,32,40].map(n=>`<option ${n===12?'selected':''}>${n}</option>`).join('')}</select>
       <div style="display:flex;gap:2px">${tb('bold',t('bold'),'B')}${tb('italic',t('italic'),'<i>I</i>')}${tb('underline',t('underline'),'<u>U</u>')}${tb('strikeThrough',t('strike'),'<s>S</s>')}${tb('superscript',t('sup'),'x²')}${tb('subscript',t('sub'),'x₂')}
       <label class="rbtn sm colorbtn" title="${t('textColor')}"><b style="color:#c62828">A</b><input type="color" id="dColor" value="#c62828"></label><label class="rbtn sm colorbtn" title="${t('highlight')}"><b style="background:#ffe680;padding:0 3px">ab</b><input type="color" id="dHl" value="#ffe680"></label>${tb('removeFormat',t('clearFmt'),'⌫')}</div></div>`);
     h+=grp(t('paraG'),`<div class="rcol"><select class="rsel" id="dBlock"><option value="p">${t('stNormal')}</option><option value="h1">${t('stH1')}</option><option value="h2">${t('stH2')}</option><option value="h3">${t('stH3')}</option><option value="blockquote">${t('stNote')}</option></select>
@@ -166,11 +168,13 @@ function renderRibbon(){$('#rtabs').innerHTML=RIBBON.map(r=>`<button data-r="${r
 
 /* ---------- on-screen keyboard ---------- */
 let kbEditFav=false;
-const KB_TABS=[['h','kH'],['w','kW'],['ar','kAr'],['en','kEn'],['gr','kGr'],['sym','kSym'],['tpl','kTpl'],['recent','kbRecent'],['fav','kbFav']];
+const KB_TABS_ALL=[['h','kH'],['w','kW'],['ar','kAr'],['en','kEn'],['gr','kGr'],['sym','kSym'],['tpl','kTpl'],['ufont','kUFont'],['recent','kbRecent'],['fav','kbFav']];
+let KB_TABS=KB_TABS_ALL;
+const userGlyphKeys=()=>{const ug=store.get('hms-userglyphs',{}),names=Object.keys(ug);if(!names.includes(ui.ufont))ui.ufont=names.find(n=>/root|جذور|symbol|رموز/i.test(n))||names[0];const f=ui.ufont;return (ug[f]||[]).map(c=>({tex:`\\fglyph{${f}}{${c.toString(16).toUpperCase()}} `,label:f+' U+'+c.toString(16).toUpperCase()}));};
 function allSymbols(){const out=[];for(const k in GAL)for(const [tex,ar,en] of GAL[k])out.push({tex,label:ar+' '+en});
   for(const tb of SYM_TABS){if(!tb[1])continue;for(const it of tb[1]){if(it[1]==='@chem')continue;const tex=it[1]!=null?it[1]:'\\'+GREEK_TEX[it[0]]+' ';out.push({tex,label:it[0]+' '+(NAMES[it[0]]||'')+' '+(GREEK_TEX[it[0]]||'')+' '+tb[0]});}}
   for(const c of CONSTS)out.push({tex:c[2],label:c[0]+' '+c[1]});for(const l of LAWS)out.push({tex:eq.rtl?l[2]:l[3],label:l[0]+' '+l[1]});return out;}
-function renderKb(){const K=$('#mkb');K.classList.toggle('hidden',!ui.kb);$('#kbBtn').classList.toggle('on',ui.kb);if(!ui.kb)return;
+function renderKb(){KB_TABS=Object.keys(store.get('hms-userglyphs',{})).length?KB_TABS_ALL:KB_TABS_ALL.filter(k=>k[0]!=='ufont');if(ui.kbTab==='ufont'&&KB_TABS!==KB_TABS_ALL)ui.kbTab=eq.rtl?'h':'w';const K=$('#mkb');K.classList.toggle('hidden',!ui.kb);$('#kbBtn').classList.toggle('on',ui.kb);if(!ui.kb)return;
   const q=($('#kbq')&&$('#kbq').value)||'';
   K.innerHTML=`<div class="mkb-top"><div class="mkb-tabs">${KB_TABS.map(([k,l])=>`<button data-k="${k}" class="${k===ui.kbTab&&!q?'on':''}">${t(l)}</button>`).join('')}</div>
     <input id="kbq" type="search" dir="auto" value="${esc(q)}" placeholder="${esc(t('kbSearch'))}" aria-label="${esc(t('search'))}"><button class="ib${kbEditFav?' on':''}" id="kbFavBtn" title="${esc(t('kbFavEdit'))}">${ic('star',16)}</button></div>
@@ -178,8 +182,11 @@ function renderKb(){const K=$('#mkb');K.classList.toggle('hidden',!ui.kb);$('#kb
   let keys;if(q.trim()){const w=q.trim().toLowerCase();keys=allSymbols().filter(s=>(s.label+' '+s.tex).toLowerCase().includes(w)).slice(0,60);}
   else if(ui.kbTab==='recent')keys=recent.map(r=>({tex:r.tex,label:r.label}));
   else if(ui.kbTab==='fav')keys=favs.map(f=>({tex:f,label:''}));
+  else if(ui.kbTab==='ufont')keys=userGlyphKeys();
   else keys=(KEYS[ui.kbTab]||[]).map(k=>({tex:k.length===1&&/[α-ωΑ-Ω]/.test(k)?'\\'+GREEK_TEX[k]+' ':k,label:k}));
   const box=$('#mkbKeys');
+  if(ui.kbTab==='ufont'&&!q.trim()){const ch=document.createElement('div');ch.className='ufchips';ch.innerHTML=Object.keys(store.get('hms-userglyphs',{})).map(f=>`<button data-uf="${esc(f)}" class="${f===ui.ufont?'on':''}" style="font-family:'${esc(f)}',inherit">${esc(f)}</button>`).join('');box.before(ch);
+    ch.querySelectorAll('[data-uf]').forEach(b=>b.onclick=()=>{ui.ufont=b.dataset.uf;saveUi();renderKb();});}
   box.innerHTML=keys.length?keys.map((k,i)=>`<button data-x="${i}" class="${favs.includes(k.tex)?'fav':''}" title="${esc(k.label||k.tex)}"><canvas></canvas></button>`).join(''):`<p class="empty">${t(ui.kbTab==='fav'?'kbFavEmpty':'libEmpty')}</p>`;
   box.querySelectorAll('[data-x]').forEach(b=>{const k=keys[+b.dataset.x];thumb(b.querySelector('canvas'),typeof k.tex==='function'?k.tex(eq.rtl):k.tex,eq.rtl,{fs:17,maxW:110,maxH:40,minW:30,minH:26,dig:ui.kbTab==='w'?'w':eq.dig,bg:'',ph:true,pad:2});
     b.addEventListener('pointerdown',e=>e.preventDefault());
@@ -371,7 +378,7 @@ $('#sideBk').addEventListener('click',closeSides);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow()&&$('#app').matches('.showL,.showR'))closeSides();});
 function applyPanels(){const app=$('#app');app.classList.toggle('noL',!ui.showL);app.classList.toggle('noR',!ui.showR);setTimeout(()=>ed.draw(),30);}
 function applyTheme(){document.documentElement.dataset.theme=ui.theme;document.documentElement.style.setProperty('--gold',ui.accent);$('#themeBtn').innerHTML=ic(ui.theme==='dark'?'sun':'moon');
-  setFonts(null,`"${ui.arFont}","Amiri","Times New Roman",serif`);renderRibbon();}
+  setFonts(`"${ui.numFont||'IBM Plex Sans Arabic'}","IBM Plex Sans Arabic",Tahoma,sans-serif`,`"${ui.arFont}","Amiri","Times New Roman",serif`,`"${ui.latFont||'Times New Roman'}","Times New Roman",Times,serif`);renderRibbon();}
 function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){toast(t('tFail'));}}
 
 /* ---------- worksheet bridge ---------- */
@@ -437,7 +444,7 @@ function pageSetupDialog(){const s={...D.getDoc().setup};
     <label class="fld">${t('docDir')}<select id="ps_dir"><option value="rtl" ${s.dir==='rtl'?'selected':''}>${t('dirAr')}</option><option value="ltr" ${s.dir==='ltr'?'selected':''}>${t('dirEn')}</option></select></label>
     <label class="fld">${t('digits')}<select id="ps_dig"><option value="h" ${s.dig==='h'?'selected':''}>${t('digH')}</option><option value="w" ${s.dig==='w'?'selected':''}>${t('digW')}</option></select></label>
     ${['mt','mb','mr','ml'].map(k=>`<label class="fld">${t('m_'+k)} (mm)<input type="number" id="ps_${k}" min="0" max="60" value="${s[k]}"></label>`).join('')}
-    <label class="fld">${t('docFont')}<select id="ps_font">${['IBM Plex Sans Arabic','Amiri','Noto Naskh Arabic','Scheherazade New','Arial','Times New Roman'].map(f=>`<option ${f===s.font?'selected':''}>${f}</option>`).join('')}</select></label>
+    <label class="fld">${t('docFont')}<select id="ps_font">${DOC_FONTS().map(f=>`<option ${f===s.font?'selected':''}>${f}</option>`).join('')}</select></label>
     <label class="fld">${t('docSize')} (px)<input type="number" id="ps_size" min="10" max="28" value="${s.size}"></label></div>
     <label class="fld">${t('header')}<input id="ps_header" dir="auto" value="${esc(s.header)}"></label>
     <label class="fld">${t('footer')}<input id="ps_footer" dir="auto" value="${esc(s.footer)}"></label><p class="note">${t('hfTokens')}</p>
@@ -465,16 +472,35 @@ function shortcutsDialog(){const rows=()=>shortcuts.map((s,i)=>`<tr><td><input d
     D.querySelector('#scSave').onclick=()=>{shortcuts=tmp.filter(s=>s[0].trim().length>=2&&s[1].trim());store.set('hms-shortcuts',shortcuts);close();};});}
 function keysDialog(){const L=[['Ctrl+Enter','addWs'],['/','kFrac'],['^','kPow'],['_','kSub'],['(','kParen'],['*','kTimes'],['Tab','kTab'],['↑ ↓','kVert'],['Shift + ← →','kSel'],['Enter','kLine'],['Ctrl+Z / Ctrl+Y','undo'],['Ctrl+A','selectAll'],['Ctrl+C / Ctrl+V','kClip'],['Ctrl+S','saveProject'],['Ctrl+= / Ctrl+-','zoom'],['F11','fullscreen']];
   dialog(`<h3>${t('keysTitle')}</h3><table>${L.map(([k,v])=>`<tr><td><kbd style="font:13px ui-monospace,monospace">${k}</kbd></td><td>${t(v)}</td></tr>`).join('')}</table><div class="acts"><button class="btn" id="toSc">${t('scTitle')}</button><button class="btn ghost" data-close>${t('close')}</button></div>`,(D,close)=>{D.querySelector('#toSc').onclick=()=>{close();shortcutsDialog();};});}
-function settingsDialog(){const fonts=['Amiri','Noto Naskh Arabic','Scheherazade New','IBM Plex Sans Arabic'].concat(store.get('hms-userfonts',[]));
+// the Arabic shapes that differ between textbooks: [setting, label, sample]
+const FORMS=[['rel','formRel','٣ < ٥ ، س \\ge ٢'],['arr','formArr','أ \\Rightarrow ب'],['int','formInt','\\int س \\,دس'],['root','formRoot','\\sqrt{٢} + \\sqrt[٣]{٨}']];
+// built-in fonts (open licence, work offline) plus the teacher's own fonts added on this device
+const USER_FONTS=()=>store.get('hms-userfonts',[]);
+const DOC_FONTS=()=>['IBM Plex Sans Arabic','Readex Pro','Amiri','Noto Naskh Arabic','Scheherazade New','Arial','Times New Roman'].concat(USER_FONTS());
+function settingsDialog(){const fonts=['Amiri','IBM Plex Sans Arabic','Readex Pro','Noto Naskh Arabic','Scheherazade New'].concat(USER_FONTS()),
+  latFonts=['Times New Roman','Arapey','Cambria Math'].concat(USER_FONTS()),numFonts=['IBM Plex Sans Arabic','Readex Pro','Amiri','Times New Roman'].concat(USER_FONTS());
+  const fsel=(id,list,cur)=>`<select id="${id}" class="fld" style="border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px;font-size:15px">${[...new Set(list)].map(f=>`<option ${f===cur?'selected':''} style="font-family:'${esc(f)}'">${esc(f)}</option>`).join('')}</select>`;
   dialog(`<h3>${t('setTitle')}</h3>
   <div class="pcard"><h3>${t('accent')}</h3><div class="swatches" id="acc">${['#c9a227','#d4a017','#b8860b','#2f80ed','#1b7f3a','#c0392b'].map(c=>`<button data-c="${c}" style="background:${c}" class="${c===ui.accent?'on':''}" aria-label="${c}"></button>`).join('')}<input type="color" id="accC" value="${ui.accent}" style="width:34px;height:30px;border:0;background:none;padding:0"></div></div>
-  <div class="pcard"><h3>${t('arFont')}</h3><select id="arF" class="fld" style="border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px;font-size:15px">${fonts.map(f=>`<option ${f===ui.arFont?'selected':''}>${esc(f)}</option>`).join('')}</select><button class="btn sm" id="impF">${ic('upload',16)}${t('importFont')}</button><p class="note">${t('fontNote')}</p></div>
+  <div class="pcard"><h3>${t('fontsTitle')}</h3><div class="fontgrid">
+     <label class="fld">${t('arFont')}${fsel('arF',fonts,ui.arFont)}</label>
+     <label class="fld">${t('latFont')}${fsel('latF',latFonts,ui.latFont||'Times New Roman')}</label>
+     <label class="fld">${t('numFont')}${fsel('numF',numFonts,ui.numFont||'IBM Plex Sans Arabic')}</label></div>
+     <canvas id="fontPrev"></canvas>
+     <div class="acts"><button class="btn sm" id="impF">${ic('upload',16)}${t('importFont')}</button>${USER_FONTS().length?`<span class="note">${t('myFonts')}: ${USER_FONTS().map(esc).join('، ')}</span>`:''}</div><p class="note">${t('fontNote')}</p></div>
+  <div class="pcard"><h3>${t('formsTitle')}</h3><p class="note">${t('formsNote')}</p><div class="forms">${FORMS.map(([k,lab,tex])=>`<div class="formrow"><span>${t(lab)}</span>
+     <div class="seg sm" data-form="${k}"><button data-v="1" class="${MED.form[k]?'on':''}">${t('formMir')}</button><button data-v="0" class="${MED.form[k]?'':'on'}">${t('formAsIs')}</button></div><canvas data-fprev="${k}"></canvas></div>`).join('')}</div></div>
   <div class="pcard"><h3>${t('qat')}</h3><p class="note">${t('qatHint')}</p><div class="acts">${Object.keys(CMD).map(id=>`<label class="chk" style="min-height:30px;font-size:13px"><input type="checkbox" data-q="${id}" ${ui.qat.includes(id)?'checked':''}>${t(id)}</label>`).join('')}</div></div>
   <div class="acts"><button class="btn pri" data-close>${t('ok')}</button></div>`,(D)=>{
     D.querySelectorAll('#acc [data-c]').forEach(b=>b.onclick=()=>{ui.accent=b.dataset.c;saveUi();applyTheme();D.querySelectorAll('#acc [data-c]').forEach(x=>x.classList.toggle('on',x===b));});
     D.querySelector('#accC').oninput=e=>{ui.accent=e.target.value;saveUi();applyTheme();};
-    D.querySelector('#arF').onchange=e=>{ui.arFont=e.target.value;saveUi();applyTheme();ed.draw();W.renderPages();};
+    const fp=()=>{const c=D.querySelector('#fontPrev');if(c)thumb(c,eq.rtl?'ص = ٢س^{٢} + \\frac{٣}{٤} − \\sqrt{٥}':'y = 2x^{2} + \\frac{3}{4} − \\sqrt{5}',eq.rtl,{fs:26,maxW:420,minW:200,minH:60,dig:eq.dig,bg:'#ffffff'});};
+    const setF=(k,v)=>{ui[k]=v;saveUi();applyTheme();ed.draw();W.renderPages();renderRibbon();renderKb();document.fonts.ready.then(fp);};
+    D.querySelector('#arF').onchange=e=>setF('arFont',e.target.value);D.querySelector('#latF').onchange=e=>setF('latFont',e.target.value);D.querySelector('#numF').onchange=e=>setF('numFont',e.target.value);document.fonts.ready.then(fp);
     D.querySelector('#impF').onclick=()=>$('#fileFont').click();
+    const fprev=()=>FORMS.forEach(([k,,tex])=>thumb(D.querySelector(`[data-fprev="${k}"]`),tex,true,{fs:20,maxW:150,minW:60,minH:34,dig:'h',bg:'#ffffff',pad:4}));fprev();
+    D.querySelectorAll('[data-form]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{MED.form[g.dataset.form]=b.dataset.v==='1';opt.forms={...MED.form};delete opt.forms._arr;store.set('hms-opt',opt);
+      g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fprev();ed.draw();renderRibbon();renderKb();W.renderPages&&W.renderPages();}));
     D.querySelectorAll('[data-q]').forEach(x=>x.onchange=()=>{ui.qat=Object.keys(CMD).filter(id=>D.querySelector(`[data-q="${id}"]`).checked);saveUi();renderMenus();apply($('#qat'));});});}
 function aboutDialog(){dialog(`<h3 style="display:flex;align-items:center;gap:10px"><span class="logo" style="width:44px;height:44px"></span>${t('app')}</h3><p style="margin:0">${t('aboutBody')}</p><p class="note">${t('by')} · v1.0 (${t('phase1')})</p>
   <p style="margin:0"><b>${t('contact')}:</b> aboabd366@gmail.com</p><div class="acts"><button class="btn" id="cm">${t('copyMail')}</button><button class="btn ghost" data-close>${t('close')}</button></div>`,(D)=>{D.querySelector('#cm').onclick=()=>copyText('aboabd366@gmail.com',t('tMail'));});}
@@ -525,15 +551,29 @@ $('#addBtn').onclick=addOrUpdate;$('#cancelEdit').onclick=()=>endEdit(true);$('#
 $('#fileEq').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openEqFile(f);};
 $('#fileProj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.type==='equation'&&d.tex!=null){eq.rtl=!!d.rtl;eq.dig=d.dig||'h';ed.setValue(d.tex);refreshAll();return;}
   if(!d.eq&&!d.ws)throw 0;projectId=uid();store.set('hms-proj',projectId);loadSnapshot(d);await saveProjectNow();toast(t('tOpened'));}catch(x){toast(t('tBadInput'));}};
-$('#fileFont').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const name=f.name.replace(/\.[^.]+$/,''),data=await f.arrayBuffer(),ff=new FontFace(name,data);await ff.load();document.fonts.add(ff);
-  await idb.put('fonts',{name,data});const uf=store.get('hms-userfonts',[]);if(!uf.includes(name))store.set('hms-userfonts',uf.concat(name));ui.arFont=name;saveUi();applyTheme();ed.draw();toast(t('fontAdded')+': '+name);settingsDialog();}catch(x){toast(t('tFail'));}};
+// fonts from the teacher's device: several at once, named from the font itself, sorted into text fonts and symbol fonts
+async function fontInfo(file,data){let name=file.name.replace(/\.[^.]+$/,''),kind='text',glyphs=[];
+  try{const ot=await import('opentype.js');const f=ot.parse(data);name=(f.names.fontFamily&&(f.names.fontFamily.en||Object.values(f.names.fontFamily)[0]))||name;
+    // only glyphs that draw something, each once (symbol fonts often map one glyph to two codes)
+    const gim=f.tables.cmap.glyphIndexMap,seen=new Set(),cps=Object.keys(gim).map(Number).filter(c=>c>32&&!(c>=0x7f&&c<0xa0)).filter(c=>{const gi=gim[c];if(seen.has(gi))return false;let ok=false;try{const g=f.glyphs.get(gi);ok=!!(g&&g.path&&g.path.commands&&g.path.commands.length);}catch(e){}if(ok)seen.add(gi);return ok;});const arab=cps.filter(c=>c>=0x621&&c<=0x64a).length,lat=cps.filter(c=>(c>=65&&c<=90)||(c>=97&&c<=122)).length,pua=cps.filter(c=>c>=0xe000&&c<=0xf8ff);
+    const symName=/symbol|math|root|zawawi|رموز|جذور|رياضي/i.test(name+' '+file.name);
+    if((arab<20&&lat<20)||symName){kind='symbol';glyphs=cps.slice(0,800);}else if(pua.length>=8)glyphs=pua.slice(0,600);}catch(e){}
+  // a name stored in an old Arabic code page comes out garbled: use the file name instead
+  if(/[\u0080-\u00ff]/.test(name))name=file.name.replace(/\.[^.]+$/,'').replace(/^[0-9a-f]{8}-/,'').replace(/_\d+$/,'');
+  return {name:name.trim(),kind,glyphs};}
+$('#fileFont').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;const added=[];
+  for(const f of files){try{const data=await f.arrayBuffer(),info=await fontInfo(f,data),ff=new FontFace(info.name,data);await ff.load();document.fonts.add(ff);
+      await idb.put('fonts',{name:info.name,data,kind:info.kind});const uf=USER_FONTS();if(!uf.includes(info.name))store.set('hms-userfonts',uf.concat(info.name));
+      const ug=store.get('hms-userglyphs',{});if(info.glyphs.length)ug[info.name]=info.glyphs;else delete ug[info.name];store.set('hms-userglyphs',ug);added.push(info.name+(info.kind==='symbol'?' ('+t('symFont')+')':''));}
+    catch(x){toast(t('tFail')+': '+f.name);}}
+  if(added.length){ed.draw();renderKb();toast(t('fontAdded')+': '+added.join('، '),5000);settingsDialog();}};
 document.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;if(e.key==='F11'){e.preventDefault();toggleFull();return;}if(!mod)return;const k=e.key.toLowerCase();
   if(k==='s'){e.preventDefault();exportProject();}else if(k==='f'&&ui.view==='doc'){e.preventDefault();findDialog();}else if(k==='p'&&ui.view==='doc'){e.preventDefault();docPrint();}else if(k==='='||k==='+'){e.preventDefault();setZoom(ui.zoom+.1);}else if(k==='-'){e.preventDefault();setZoom(ui.zoom-.1);}else if(k==='0'){e.preventDefault();setZoom(1);}
   else if(document.activeElement===document.body&&ui.view==='ws'&&(k==='z'||k==='y')){e.preventDefault();k==='z'?W.wsUndo():W.wsRedo();}});
 const ro=new ResizeObserver(()=>{clearTimeout(ro.t);ro.t=setTimeout(()=>{ed.draw();if(ui.view==='ws')W.renderPages();if(ui.view==='geo')GEO.draw();if(ui.view==='plot')PL.draw();if(ui.view==='solid')SO.draw();if(ui.view==='stats')SL.draw();if(ui.view==='exam')SX.schedulePreview();},100);});ro.observe($('#sheet'));ro.observe($('#center'));
 applyTheme();applyPanels();setView(ui.view);refreshAll();ed.reset();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ed.draw();renderRibbon();renderKb();if(ui.view==='ws')W.renderPages();});
-loadUserFonts().then(()=>ed.draw());
+loadUserFonts().then(()=>{ed.draw();renderKb();});
 if(!projectId)saveProjectNow();
 // offline support where the page is served on its own (GitHub Pages), not inside a sandboxed viewer
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}

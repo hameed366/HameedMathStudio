@@ -1,0 +1,9 @@
+Fonts in this folder are distributed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+They are unmodified: only the file format was compressed to WOFF2 (no glyph or name changes).
+
+- Amiri — Copyright (c) 2010–2012 Khaled Hosny, with Reserved Font Name Amiri.
+- IBM Plex Sans Arabic (Medium, Bold) — Copyright 2019 IBM Corp., with Reserved Font Name "Plex".
+- Readex Pro (Medium, SemiBold, Bold) — Copyright 2019 The Readex Pro Project Authors (https://github.com/ThomasJockin/readexpro).
+- Arapey (Italic) — Copyright (c) 2011 Eduardo Tunni (http://www.tipo.net.ar).
+
+The full license text: https://openfontlicense.org/open-font-license-official-text/

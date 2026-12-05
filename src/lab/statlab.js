@@ -19,7 +19,7 @@ const CHART_NAMES={table:['الجدول التكراري','Frequency table'],bar
   tree:['الشجرة البيانية','Probability tree'],venn:['أشكال فن','Venn diagram'],count:['التباديل والتوافيق','Permutations & combinations']};
 const SAMPLE=()=>({mode:'values',chart:'bar',title:'',values:'٧ ٨ ٥ ٩ ٧ ٦ ٨ ٧ ١٠ ٦',freq:[[2,3],[3,5],[4,8],[5,4]],grouped:[[0,10,4],[10,20,9],[20,30,12],[30,40,5]],
   cats:[['كرة القدم',12],['السباحة',7],['السلة',5],['التنس',4]],pairs:'١ ٢\n٢ ٣\n٣ ٥\n٤ ٤\n٥ ٦\n٦ ٧',
-  tree:[[{label:'أ',p:'1/2'},{label:'ب',p:'1/2'}],[{label:'ح',p:'1/3'},{label:'ك',p:'2/3'}]],venn:{n:2,names:['أ','ب','ج'],r:[6,4,5,3,0,0,0,0]},count:{n:5,r:2},sample:false,ar:null});
+  tree:[[{label:'أ',p:'1/2'},{label:'ب',p:'1/2'}],[{label:'ح',p:'1/3'},{label:'ك',p:'2/3'}]],venn:{n:2,names:['أ','ب','ج'],r:[6,4,5,3,0,0,0,0]},count:{n:5,r:2},sample:false,ar:null,nt:{perm:'L',comb:'binom',prob:'L'}});
 const ar=()=>S.ar==null?lang==='ar':S.ar;
 const tx=(a,e)=>lang==='ar'?a:e,sx=(a,e)=>ar()?a:e;
 const num=(v,dp=2)=>fmtNum(v,{ar:ar(),dp});
@@ -143,6 +143,10 @@ function drawVenn(x,W,H){const v=S.venn,n=v.n===3?3:2,r=v.r.map(k=>Math.max(0,+k
   P.forEach((p,i)=>ntext(x,r[i],p[0],p[1],{fs:16,w:700}));}
 /* ---------- results: law → substitution → result ---------- */
 const n2=v=>{const r=Math.round(v*100)/100;return String(Math.abs(r-Math.round(r))<1e-9?Math.round(r):r);};
+// every common way of writing these: ل(ن، ر) / ⁿلᵣ / P(n, r); (ن ر) / ق(ن، ر) / ⁿقᵣ; ل(أ) / P(أ)
+function permTex(n,r,A){const f=(S.nt||{}).perm||'L';if(!A)return f==='sup'?`{}^{${n}}P_{${r}}`:`P(${n} , ${r})`;return f==='sup'?`{}^{${n}}ل_{${r}}`:f==='P'?`P(${n} , ${r})`:`ل(${n} ، ${r})`;}
+function combTex(n,r,A){const f=(S.nt||{}).comb||'binom';if(f==='binom')return `\\binom{${n}}{${r}}`;if(!A)return f==='sup'?`{}^{${n}}C_{${r}}`:`C(${n} , ${r})`;return f==='sup'?`{}^{${n}}ق_{${r}}`:f==='C'?`C(${n} , ${r})`:`ق(${n} ، ${r})`;}
+const PR=A=>A&&((S.nt||{}).prob||'L')==='L'?'ل':'P';
 export function statSteps(){const D=dataset(),A=ar(),out=[];if(!D)return out;
   const X=A?'س':'x',N=A?'ن':'n',K=A?'ك':'f',bar=`\\bar{${X}}`,sig='\\sigma',add=(title,law,sub,res,note)=>out.push({title,law,sub,res,note});
   const T=(a,e)=>A?a:e;
@@ -173,17 +177,17 @@ export function statSteps(){const D=dataset(),A=ar(),out=[];if(!D)return out;
     add(T('معامل الارتباط','Correlation coefficient'),'','',`r = ${n2(r.r)}`,T(Math.abs(r.r)>=.7?(r.r>0?'ارتباط طردي قوي':'ارتباط عكسي قوي'):Math.abs(r.r)>=.3?(r.r>0?'ارتباط طردي متوسط':'ارتباط عكسي متوسط'):'ارتباط ضعيف',
       Math.abs(r.r)>=.7?(r.r>0?'strong positive':'strong negative'):Math.abs(r.r)>=.3?(r.r>0?'moderate positive':'moderate negative'):'weak'));}
   else if(S.chart==='count'){const {n,r}=S.count,nn=A?'ن':'n',rr=A?'ر':'r';
-    add(T('التباديل','Permutations'),T(`ل(${nn} ، ${rr}) = \\frac{${nn}!}{\\left(${nn} − ${rr}\\right)!}`,`P(n , r) = \\frac{n!}{\\left(n − r\\right)!}`),T(`ل(${n} ، ${r}) = \\frac{${n}!}{${n-r}!}`,`P(${n} , ${r}) = \\frac{${n}!}{${n-r}!}`),T(`ل(${n} ، ${r}) = ${ST.nPr(n,r)}`,`P(${n} , ${r}) = ${ST.nPr(n,r)}`));
-    add(T('التوافيق','Combinations'),`\\binom{${nn}}{${rr}} = \\frac{${nn}!}{${rr}! \\left(${nn} − ${rr}\\right)!}`,`\\binom{${n}}{${r}} = \\frac{${n}!}{${r}! \\times ${n-r}!}`,`\\binom{${n}}{${r}} = ${ST.nCr(n,r)}`);}
+    add(T('التباديل','Permutations'),`${permTex(nn,rr,A)} = \\frac{${nn}!}{\\left(${nn} − ${rr}\\right)!}`,`${permTex(n,r,A)} = \\frac{${n}!}{${n-r}!}`,`${permTex(n,r,A)} = ${ST.nPr(n,r)}`);
+    add(T('التوافيق','Combinations'),`${combTex(nn,rr,A)} = \\frac{${nn}!}{${rr}! \\left(${nn} − ${rr}\\right)!}`,`${combTex(n,r,A)} = \\frac{${n}!}{${r}! \\times ${n-r}!}`,`${combTex(n,r,A)} = ${ST.nCr(n,r)}`);}
   else if(S.chart==='tree'){const st=S.tree.filter(s=>s.length),paths=ST.treePaths(st.map(s=>s.map(b=>({label:b.label,p:parseProb(b.p)}))));
     const p0=paths[0];if(p0)add(T('احتمال مسار','Probability of a path'),T('\\text{احتمال المسار} = \\text{حاصل ضرب احتمالات فروعه}','P(\\text{path}) = \\text{product of its branches}'),
-      `P(${p0.labels.join(' , ')}) = ${st.map(s=>{const b=s.find(q=>q.label===p0.labels[st.indexOf(s)]);return b?toW(b.p):'';}).join(' \\times ')}`,`P(${p0.labels.join(' , ')}) = ${n2(p0.p)}`);
+      `${PR(A)}(${p0.labels.join(' , ')}) = ${st.map(s=>{const b=s.find(q=>q.label===p0.labels[st.indexOf(s)]);return b?toW(b.p):'';}).join(' \\times ')}`,`${PR(A)}(${p0.labels.join(' , ')}) = ${n2(p0.p)}`);
     const tot=paths.reduce((s,p)=>s+p.p,0);add(T('مجموع الاحتمالات','Sum of probabilities'),'','',`\\sum P = ${n2(tot)}`,Math.abs(tot-1)<1e-6?T('مجموع احتمالات المسارات يساوي ١','the paths add up to 1'):T('تنبيه: مجموع احتمالات كل فرع يجب أن يساوي ١','warning: each branch set should add up to 1'));}
   else if(S.chart==='venn'){const v=S.venn,r=v.r.map(k=>Math.max(0,+k||0)),a=v.names[0]||'A',b=v.names[1]||'B';
     if(v.n!==3){const tot=r[0]+r[1]+r[2]+r[3],nA=r[0]+r[2],nB=r[1]+r[2],nU=r[0]+r[1]+r[2];
-      add(T('احتمال الحادث','Probability of an event'),`P(${a}) = \\frac{${T('\\text{ن}','n')}(${a})}{${T('\\text{ن}','n')}(${T('ش','U')})}`,`P(${a}) = \\frac{${nA}}{${tot}}`,`P(${a}) = ${n2(tot?nA/tot:0)}`);
-      add(T('الاتحاد','Union'),`P(${a} \\cup ${b}) = P(${a}) + P(${b}) − P(${a} \\cap ${b})`,`P(${a} \\cup ${b}) = \\frac{${nA}}{${tot}} + \\frac{${nB}}{${tot}} − \\frac{${r[2]}}{${tot}}`,`P(${a} \\cup ${b}) = ${n2(tot?nU/tot:0)}`);
-      add(T('التقاطع','Intersection'),'','',`P(${a} \\cap ${b}) = \\frac{${r[2]}}{${tot}} = ${n2(tot?r[2]/tot:0)}`);}
+      add(T('احتمال الحادث','Probability of an event'),`${PR(A)}(${a}) = \\frac{${T('\\text{ن}','n')}(${a})}{${T('\\text{ن}','n')}(${T('ش','U')})}`,`${PR(A)}(${a}) = \\frac{${nA}}{${tot}}`,`${PR(A)}(${a}) = ${n2(tot?nA/tot:0)}`);
+      add(T('الاتحاد','Union'),`${PR(A)}(${a} \\cup ${b}) = ${PR(A)}(${a}) + ${PR(A)}(${b}) − ${PR(A)}(${a} \\cap ${b})`,`${PR(A)}(${a} \\cup ${b}) = \\frac{${nA}}{${tot}} + \\frac{${nB}}{${tot}} − \\frac{${r[2]}}{${tot}}`,`${PR(A)}(${a} \\cup ${b}) = ${n2(tot?nU/tot:0)}`);
+      add(T('التقاطع','Intersection'),'','',`${PR(A)}(${a} \\cap ${b}) = \\frac{${r[2]}}{${tot}} = ${n2(tot?r[2]/tot:0)}`);}
     else{const tot=ST.sum(r);add(T('العدد الكلي','Total'),'','',`${T('\\text{ن}','n')}(${T('ش','U')}) = ${tot}`);}}
   return out;}
 function renderResults(){const P=$('#statRes');if(!P)return;const steps=statSteps(),rtl=ar();
@@ -216,14 +220,20 @@ export function renderSide(){const B=$('#statSide');if(!B)return;const m=S.mode;
   wireProb();}
 function rowsEditor(key,head,rows){const show=v=>typeof v==='number'?(ar()?String(v).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]).replace('.','٫'):String(v)):v;
   return `<div class="strows"><table data-rows="${key}"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${r.map((v,j)=>`<td><input data-c="${i},${j}" value="${esc(show(v))}" ${key==='cats'&&j===0?'dir="auto"':'inputmode="decimal" dir="ltr"'}></td>`).join('')}<td><button class="ib sm" data-del="${i}">×</button></td></tr>`).join('')}</tbody></table><button class="btn sm" data-addrow>${tx('+ صف','+ row')}</button></div>`;}
-function probEditor(){if(S.chart==='count')return `<div class="solps"><label class="fld sm"><span>${tx('ن (عدد العناصر)','n (items)')}</span><input id="stN" inputmode="numeric" dir="ltr" value="${S.count.n}"></label><label class="fld sm"><span>${tx('ر (عدد المختار)','r (chosen)')}</span><input id="stR" inputmode="numeric" dir="ltr" value="${S.count.r}"></label></div>`;
+function ntPicker(){const nt=S.nt||(S.nt={perm:'L',comb:'binom',prob:'L'}),sel=(k,opts)=>`<select data-nt="${k}" class="rsel">${opts.map(([v,l])=>`<option value="${v}"${nt[k]===v?' selected':''}>${l}</option>`).join('')}</select>`;
+  return `<div class="pcard"><b>${tx('صيغة الرموز في الحل','Notation in the solution')}</b><div class="solps">
+   <label class="fld sm"><span>${tx('التباديل','Permutations')}</span>${sel('perm',[['L','ل(ن ، ر)'],['sup','ⁿلᵣ'],['P','P(n , r)']])}</label>
+   <label class="fld sm"><span>${tx('التوافيق','Combinations')}</span>${sel('comb',[['binom','(ن ر)'],['Q','ق(ن ، ر)'],['sup','ⁿقᵣ'],['C','C(n , r)']])}</label>
+   <label class="fld sm"><span>${tx('الاحتمال','Probability')}</span>${sel('prob',[['L','ل(أ)'],['P','P(أ)']])}</label></div></div>`;}
+function probEditor(){if(S.chart==='count')return ntPicker()+`<div class="solps"><label class="fld sm"><span>${tx('ن (عدد العناصر)','n (items)')}</span><input id="stN" inputmode="numeric" dir="ltr" value="${S.count.n}"></label><label class="fld sm"><span>${tx('ر (عدد المختار)','r (chosen)')}</span><input id="stR" inputmode="numeric" dir="ltr" value="${S.count.r}"></label></div>`;
   if(S.chart==='venn'){const v=S.venn,lab2=[tx('أ فقط','A only'),tx('ب فقط','B only'),tx('أ ∩ ب','A ∩ B'),tx('خارجهما','neither')],lab3=[tx('أ فقط','A only'),tx('ب فقط','B only'),tx('ج فقط','C only'),tx('أ ∩ ب فقط','A∩B only'),tx('أ ∩ ج فقط','A∩C only'),tx('ب ∩ ج فقط','B∩C only'),tx('الثلاث','all three'),tx('خارجها','none')];const L=v.n===3?lab3:lab2;
-    return `<div class="seg sm" id="stVn"><button data-v="2" class="${v.n!==3?'on':''}">${tx('مجموعتان','2 sets')}</button><button data-v="3" class="${v.n===3?'on':''}">${tx('ثلاث','3 sets')}</button></div>
+    return ntPicker()+`<div class="seg sm" id="stVn"><button data-v="2" class="${v.n!==3?'on':''}">${tx('مجموعتان','2 sets')}</button><button data-v="3" class="${v.n===3?'on':''}">${tx('ثلاث','3 sets')}</button></div>
      <div class="solps">${[0,1,2].slice(0,v.n===3?3:2).map(i=>`<label class="fld sm"><span>${tx('اسم المجموعة','Set name')} ${i+1}</span><input data-vname="${i}" dir="auto" value="${esc(v.names[i])}"></label>`).join('')}
      ${L.map((l,i)=>`<label class="fld sm"><span>${esc(l)}</span><input data-vr="${i}" inputmode="numeric" dir="ltr" value="${v.r[i]||0}"></label>`).join('')}</div>`;}
-  return `<div class="treeed">${S.tree.map((st,i)=>`<div class="pcard"><b>${tx('المرحلة','Stage')} ${ar()?String(i+1).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):i+1}</b>${st.map((b,j)=>`<div class="trow"><input data-tl="${i},${j}" dir="auto" value="${esc(b.label)}" placeholder="${tx('الفرع','branch')}"><input data-tp="${i},${j}" dir="ltr" inputmode="decimal" value="${esc(b.p)}" placeholder="1/2"><button class="ib sm" data-tdel="${i},${j}">×</button></div>`).join('')}
+  return ntPicker()+`<div class="treeed">${S.tree.map((st,i)=>`<div class="pcard"><b>${tx('المرحلة','Stage')} ${ar()?String(i+1).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):i+1}</b>${st.map((b,j)=>`<div class="trow"><input data-tl="${i},${j}" dir="auto" value="${esc(b.label)}" placeholder="${tx('الفرع','branch')}"><input data-tp="${i},${j}" dir="ltr" inputmode="decimal" value="${esc(b.p)}" placeholder="1/2"><button class="ib sm" data-tdel="${i},${j}">×</button></div>`).join('')}
     <button class="btn sm" data-tadd="${i}">${tx('+ فرع','+ branch')}</button></div>`).join('')}<div class="acts"><button class="btn sm" id="stAddStage">${tx('+ مرحلة','+ stage')}</button>${S.tree.length>1?`<button class="btn sm" id="stDelStage">${tx('− مرحلة','− stage')}</button>`:''}</div></div>`;}
 function wireProb(){const B=$('#statSide');if(S.mode!=='prob')return;
+  B.querySelectorAll('[data-nt]').forEach(sl=>sl.onchange=()=>{S.nt={...(S.nt||{}),[sl.dataset.nt]:sl.value};save();draw();});
   if($('#stN')){const f=()=>{const n=Math.round(pnum($('#stN').value)),r=Math.round(pnum($('#stR').value));if(Number.isFinite(n)&&Number.isFinite(r)&&n>=0&&n<=170&&r>=0){S.count={n,r};save();draw();}};$('#stN').oninput=f;$('#stR').oninput=f;}
   $$('#stVn button').forEach(b=>b.onclick=()=>{S.venn.n=+b.dataset.v;save();renderSide();draw();});
   B.querySelectorAll('[data-vname]').forEach(i=>i.oninput=()=>{S.venn.names[+i.dataset.vname]=i.value;save();draw();});

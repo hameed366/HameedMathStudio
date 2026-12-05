@@ -15,3 +15,7 @@ test('every template parses and exports to Word in both contexts',()=>{let n=0;f
   E.mParse(tex);const o=toOMML(tex,{rtl:r,dig:r?'h':'w',visual:true});assert.ok(o&&!/undefined|NaN/.test(o),tex);n++;}assert.ok(n>300);});
 test('no unparsed command is ever shown as text',()=>{const walk=(n,f)=>{if(!n||typeof n!=='object')return;f(n);for(const v of Object.values(n))if(v&&typeof v==='object')Array.isArray(v)?v.forEach(x=>walk(x,f)):walk(v,f);};
   for(const l of Object.values(GAL))for(const [t] of l)for(const r of [true,false]){const tex=(typeof t==='function'?t(r):t).replace('|','');walk(E.mParse(tex),n=>{if(typeof n.v==='string'&&(n.t==='sym'||n.t==='txt'))assert.ok(!n.v.includes('\\'),tex+' → '+n.v);});}});
+test('symbol-font glyph: parses, exports to Word with its font',()=>{const t=E.mParse('\\fglyph{ZA-ROOTS}{F041}');assert.equal(t.c[0].t,'fg');assert.equal(t.c[0].c,0xF041);
+  const o=toOMML('\\fglyph{ZA-ROOTS}{F041}',{rtl:true,dig:'h',visual:true});assert.match(o,/w:ascii="ZA-ROOTS"/);});
+test('shape settings: comparison signs and root can be kept as is',()=>{E.MED.form.rel=false;const o1=toOMML('3 < 5',{rtl:true,dig:'h',visual:true});E.MED.form.rel=true;const o2=toOMML('3 < 5',{rtl:true,dig:'h',visual:true});
+  assert.match(o1,/&lt;/);assert.match(o2,/&gt;/);});

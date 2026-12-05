@@ -7,6 +7,7 @@ function mm(n,o){if(!n)return '<mrow/>';
     case 'row':{const c=n.c.filter(k=>k.t!=='caret'&&k.t!=='mark');return c.length===1?mm(c[0],o):`<mrow>${c.map(k=>mm(k,o)).join('')}</mrow>`;}
     case 'sym':{const v=digits(n.v,o);if(isNum(v))return `<mn>${esc(v)}</mn>`;if(BIGOP.has(v))return `<mo largeop="true">${esc(v)}</mo>`;if(/^[()[\]{}|]$/.test(v))return `<mo>${esc(v)}</mo>`;return `<mi>${esc(v)}</mi>`;}
     case 'op':return `<mo>${esc(n.v)}</mo>`;
+    case 'fg':return `<mtext fontfamily="${esc(n.f)}">${esc(String.fromCodePoint(n.c))}</mtext>`;
     case 'txt':return FN.has(n.v)||LIMS.has(n.v)?`<mi mathvariant="normal">${esc(n.v)}</mi>`:`<mtext>${esc(n.v)}</mtext>`;
     case 'frac':return `<mfrac>${mm(n.n,o)}${mm(n.d,o)}</mfrac>`;
     case 'sqrt':return n.idx?`<mroot>${mm(n.c,o)}${mm(n.idx,o)}</mroot>`:`<msqrt>${mm(n.c,o)}</msqrt>`;

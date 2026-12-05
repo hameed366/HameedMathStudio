@@ -2,10 +2,13 @@
    A LaTeX subset parsed into a tree and laid out on a 2D canvas context, with a real right-to-left
    Arabic layout (exponent on the left, mirrored radical, mirrored brackets, Hindi digits) — no text reversal. */
 export const AR='٠١٢٣٤٥٦٧٨٩';
-export let FONT='"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif',FONT_SERIF='"Amiri","Times New Roman",serif';
-export function setFonts(ui,arabic){if(ui)FONT=ui;if(arabic)FONT_SERIF=arabic;}
+export let FONT='"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif',FONT_SERIF='"Amiri","Times New Roman",serif',FONT_LAT='"Times New Roman",Times,serif';
+// digits and symbols, Arabic letters, Latin letters (each chosen in Settings → Fonts)
+export function setFonts(ui,arabic,latin){if(ui)FONT=ui;if(arabic)FONT_SERIF=arabic;if(latin)FONT_LAT=latin;}
 // visual-editing state shared with the typesetter: cursor, selection marks, empty boxes, digit style
-export const MED={ph:null,on:false,show:true,pos:null,selA:null,selB:null,color:'#1d3fa8',dig:'h'};
+export const MED={ph:null,on:false,show:true,pos:null,selA:null,selB:null,color:'#1d3fa8',dig:'h',
+  // Arabic symbol shapes differ between books; each can be mirrored or kept as is (Settings → Arabic symbol shapes)
+  form:{rel:true,arr:false,int:true,root:true},_arr:0};
 function MCARET(X,Y,fs,x){MED.pos={x:X,y:Y,fs};if(MED.on&&MED.show){x.save();x.fillStyle=MED.color;x.fillRect(X-Math.max(.8,fs*.025),Y-fs*.8,Math.max(1.6,fs*.05),fs*1.04);x.restore();}}
 /* ---------- math typesetting: a LaTeX subset drawn on canvas, Arabic right-to-left aware ---------- */
 const MCMD={times:'×',div:'÷',pm:'±',mp:'∓',cdot:'·',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',approx:'≈',equiv:'≡',pi:'π',infty:'∞',degree:'°',circ:'°',angle:'∠',
@@ -37,7 +40,10 @@ const BIGOP=new Set(['∑','∏','∐','⋃','⋂','∫','∬','∭','∮','∯'
 const MFUNC=['sin','cos','tan','cot','sec','csc','arcsin','arccos','arctan','sinh','cosh','tanh','log','ln','lg','exp','lim','max','min','det','gcd','lcm','mod','deg','dim','arg'];
 const MACC=['overleftrightarrow','vec','overrightarrow','overleftarrow','bar','overline','underline','hat','widehat','tilde','dot','ddot'];
 const MOPS='+−=<>≤≥≠≈±∓×÷·≡→⇒∈∉⊂∪∩∝∼≃≅≪≫⊆⊃⊇←↔⇐⇔⇌⇋⟶⟵↦∧∨';
-const MMIRROR={'(':')',')':'(','[':']',']':'[','{':'}','}':'{','<':'>','>':'<','≤':'≥','≥':'≤'};
+const MBR={'(':')',')':'(','[':']',']':'[','{':'}','}':'{'},MREL={'<':'>','>':'<','≤':'≥','≥':'≤','≮':'≯','≯':'≮','≰':'≱','≱':'≰','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','∈':'∋','∋':'∈'},
+  MARR={'→':'←','←':'→','⇒':'⇐','⇐':'⇒','⟶':'⟵','⟵':'⟶','↦':'↤','⟹':'⟸','⟸':'⟹'};
+// what a right-to-left equation mirrors: brackets always; comparison signs and arrows as chosen in the settings
+const MMIRROR=new Proxy({},{get:(_,v)=>MBR[v]||(MED.form.rel&&MREL[v])||((MED.form.arr||MED._arr>0)&&MARR[v])||undefined,has:(_,v)=>!!(MBR[v]||(MED.form.rel&&MREL[v])||((MED.form.arr||MED._arr>0)&&MARR[v]))});
 // several lines separated by \\ (used for steps in answers)
 function mParse(src){const s=String(src||'');let d=0,st=0;const parts=[];
   for(let j=0;j<s.length;j++){const ch=s[j];
@@ -75,6 +81,8 @@ function mParse1(src){
       if(n==='operatorname'){while(s[i]===' ')i++;let v='';if(s[i]==='{'){i++;while(i<s.length&&s[i]!=='}')v+=s[i++];i++;}return {t:'txt',v};}if(n==='selA'||n==='selB'){if(s[i]===' ')i++;return {t:'mark',k:n};}
       if(n==='frac'||n==='dfrac'||n==='tfrac'){const a=group(),b=group();return {t:'frac',n:a,d:b};}
       if(n==='sqrt'){let idx=null;while(s[i]===' ')i++;if(s[i]==='['){i++;idx=ph(row(']'));i++;}return {t:'sqrt',c:group(),idx};}
+      // a glyph from one of the teacher's symbol fonts: \fglyph{font name}{hex code}
+      if(n==='fglyph'){const raw=()=>{while(s[i]===' ')i++;let v='';if(s[i]==='{'){i++;let dep=1;while(i<s.length){if(s[i]==='{')dep++;else if(s[i]==='}'&&!--dep)break;v+=s[i++];}i++;}return v;};const f=raw(),c=parseInt(raw(),16);return {t:'fg',f,c:Number.isFinite(c)?c:0x25A1};}
       if(['text','mathrm','textrm','mbox','textbf'].includes(n)){while(s[i]===' ')i++;let v='';if(s[i]==='{'){i++;let dep=1;while(i<s.length){if(s[i]==='{')dep++;else if(s[i]==='}'&&!--dep)break;v+=s[i++];}i++;}return {t:'txt',v};}
       if(n==='left'){const D=delim(),j=closeAt();const inner=s.slice(i,j<0?s.length:j);i=j<0?s.length:j+6;const R=j<0?'.':delim();return {t:'delim',l:D,r:R,c:ph(mParse1(inner))};}
       if(n==='right'){delim();return null;}
@@ -136,13 +144,15 @@ function mLayout(n,fs,x,rtl){
           if(hasC)MCARET(rtl?X+bw-fs*.04:X+fs*.12,Y,fs,x);}};}
     {const bs=(rtl?mixedOrder(n.c):n.c).map(k=>mLayout(k,fs,x,rtl));let w=0,a=fs*.5,d=0;for(const b of bs){w+=b.w;a=Math.max(a,b.a);d=Math.max(d,b.d);}
       return {w,a,d,draw(X,Y){let cx=rtl?X+w:X;for(const b of bs){if(rtl){cx-=b.w;b.draw(cx,Y);}else{b.draw(cx,Y);cx+=b.w;}}}};}
+    case 'fg':{const ch=String.fromCodePoint(n.c),font=`400 ${fs*1.05}px "${n.f.replace(/"/g,'')}",serif`;x.font=font;const m=x.measureText(ch),w=Math.max(fs*.3,m.width),a=Math.max(fs*.7,m.actualBoundingBoxAscent||0),d=Math.max(fs*.2,m.actualBoundingBoxDescent||0);
+      return {w:w+fs*.08,a,d,draw(X,Y){x.font=font;x.textBaseline='alphabetic';x.direction='ltr';x.textAlign='left';x.fillText(ch,X+fs*.04,Y);}};}
     case 'sym':case 'op':case 'txt':{
       const v=n.t==='txt'?n.v:mSym(n.v,rtl),arab=/[\u0600-\u06FF]/.test(v),latinVar=n.t==='sym'&&/^[a-zA-Z]+$/.test(v);
-      const font=`${latinVar?'italic ':''}${arab?500:400} ${fs}px ${arab?FONT_SERIF:latinVar?'"Times New Roman",Times,serif':FONT}`;
+      const font=`${latinVar?'italic ':''}${arab?500:400} ${fs}px ${arab?FONT_SERIF:latinVar?FONT_LAT:FONT}`;
       if(n.t==='sym'&&BIGOP.has(v)){const int=INTS.has(v),f2=fs*(int?1.75:1.45),bf=`400 ${f2}px "Times New Roman",Times,serif`;x.font=bf;const bw=x.measureText(v).width;
         return {w:bw+fs*.16,a:fs*(int?1.12:1.0),d:fs*(int?.62:.42),big:1,int,draw(X,Y){x.font=bf;x.textBaseline='alphabetic';x.direction='ltr';x.textAlign='left';const ty=Y+fs*(int?.42:.3);
           // Arabic: the integral sign is mirrored like the radical
-          if(rtl&&int){const c=X+(bw+fs*.16)/2;if(x.mirrorText)x.mirrorText(v,X+fs*.08,ty,c);else{x.save();x.translate(2*c,0);x.scale(-1,1);x.fillText(v,X+fs*.08,ty);x.restore();}}
+          if(rtl&&int&&MED.form.int){const c=X+(bw+fs*.16)/2;if(x.mirrorText)x.mirrorText(v,X+fs*.08,ty,c);else{x.save();x.translate(2*c,0);x.scale(-1,1);x.fillText(v,X+fs*.08,ty);x.restore();}}
           else x.fillText(v,X+fs*.08,ty);}};}
       if(n.t==='sym'&&(v==='°'||v==='′'||v==='″')){const sf=`400 ${fs*.78}px ${FONT}`;x.font=sf;const dw=x.measureText(v).width;
         return {w:dw+fs*.04,a:fs*.8,d:0,draw(X,Y){x.font=sf;x.textBaseline='alphabetic';x.direction='ltr';x.textAlign='left';x.fillText(v,X+fs*.02,Y-fs*.3);}};}
@@ -154,7 +164,7 @@ function mLayout(n,fs,x,rtl){
       return {w:w+fs*.1,a:axis+rule/2+gap+nb.d+nb.a,d:Math.max(0,-axis+rule/2+gap+db.a+db.d),draw(X,Y){X+=fs*.05;const ly=Y-axis;
         x.fillRect(X+pad*.35,ly-rule/2,w-pad*.7,rule);nb.draw(X+(w-nb.w)/2,ly-rule/2-gap-nb.d);db.draw(X+(w-db.w)/2,ly+rule/2+gap+db.a);}};}
     case 'script':{const bv=n.b&&(n.b.t==='sym'||n.b.t==='txt')?n.b.v:'',ltr=rtl&&/^[a-z]+$/.test(bv)&&(LIMS.has(bv)||MFUNC.includes(bv));   // English lim keeps "x → a" left to right in Arabic too
-      const b=mLayout(n.b,fs,x,rtl),ss=Math.max(fs*.62,7),sup=n.sup?mLayout(n.sup,ss,x,rtl&&!ltr):null,sub=n.sub?mLayout(n.sub,ss,x,rtl&&!ltr):null;
+      const arL=rtl&&(bv==='نهـا'||bv==='نها');if(arL)MED._arr++;let b,ss,sup,sub;try{b=mLayout(n.b,fs,x,rtl);ss=Math.max(fs*.62,7);sup=n.sup?mLayout(n.sup,ss,x,rtl&&!ltr):null;sub=n.sub?mLayout(n.sub,ss,x,rtl&&!ltr):null;}finally{if(arL)MED._arr--;}   // نهـا س ← ٣: the arrow points to the value
       if((b.big&&!b.int)||LIMS.has(bv)){const g=fs*.1,w=Math.max(b.w,sup?sup.w:0,sub?sub.w:0);   // ∑ ∏ lim: limits above and below
         return {w,a:b.a+(sup?g+sup.a+sup.d:0),d:b.d+(sub?g+sub.a+sub.d:0),draw(X,Y){b.draw(X+(w-b.w)/2,Y);if(sup)sup.draw(X+(w-sup.w)/2,Y-b.a-g-sup.d);if(sub)sub.draw(X+(w-sub.w)/2,Y+b.d+g+sub.a);}};}
       if(b.int){const sw=Math.max(sup?sup.w:0,sub?sub.w:0),g=fs*.02,o=sw?fs*.22:0;   // ∫: limits beside the top and bottom of the sign, then a gap before the integrand
@@ -209,15 +219,18 @@ function mLayout(n,fs,x,rtl){
         x.stroke();};
       return {w:wl+wr+c.w+g*2,a:axis+half,d:half-axis,draw(X,Y){const t=Y-axis-half,b=Y-axis+half,W=this.w;x.save();x.strokeStyle=x.fillStyle;x.lineWidth=lw;x.lineCap='round';x.lineJoin='round';
         const L=rtl?wr:wl,R=rtl?wl:wr,kL=rtl?kr:kl,kR=rtl?kl:kr,pd=fs*.06;
-        if(kL)shape(kL,X+pd,X+L-pd*.5,t,b);if(kR)shape(kR,X+W-pd,X+W-R+pd*.5,t,b);x.restore();c.draw(X+L+g,Y);}};}
+        // a bracket written facing outward, as in the open interval ]أ، ب[, keeps that facing (also in Arabic)
+        const CLOSE=new Set([')',']','}','rbrace','rangle','>','rfloor','rceil']),OPEN=new Set(['(','[','{','lbrace','langle','<','lfloor','lceil']);
+        const revl=CLOSE.has(n.l),revr=OPEN.has(n.r),rL=rtl?revr:revl,rR=rtl?revl:revr;
+        if(kL){const o=X+pd,i=X+L-pd*.5;rL?shape(kL,i,o,t,b):shape(kL,o,i,t,b);}if(kR){const o=X+W-pd,i=X+W-R+pd*.5;rR?shape(kR,i,o,t,b):shape(kR,o,i,t,b);}x.restore();c.draw(X+L+g,Y);}};}
     case 'sqrt':{const c=mLayout(n.c,fs,x,rtl),ib=n.idx?mLayout(n.idx,Math.max(fs*.5,7),x,rtl):null;
       const sw=fs*.6,g=fs*.12,rule=Math.max(1,fs*.06),top=c.a+g+rule,w=sw+c.w+fs*.14,extra=ib?Math.max(0,ib.w-sw*.45):0;
       return {w:w+extra,a:top+(ib?Math.max(0,fs*.42+ib.a-top):0),d:c.d+fs*.06,draw(X,Y){
-        const L=rtl?X:X+extra,mx=v=>rtl?L+w-v:L+v;   // Arabic: the radical sign is mirrored, opening to the left
+        const M=rtl&&MED.form.root,L=M?X:X+extra,mx=v=>M?L+w-v:L+v;   // Arabic: the radical sign is mirrored, opening to the left (unless the book keeps it as is)
         x.save();x.strokeStyle=x.fillStyle;x.lineWidth=rule;x.lineJoin='round';x.lineCap='round';x.beginPath();
         x.moveTo(mx(0),Y-fs*.22);x.lineTo(mx(sw*.22),Y-fs*.3);x.lineTo(mx(sw*.5),Y+c.d+fs*.04);x.lineTo(mx(sw),Y-top+rule/2);x.lineTo(mx(w-fs*.02),Y-top+rule/2);x.stroke();x.restore();
-        c.draw(rtl?L+fs*.07:L+sw+fs*.07,Y);
-        if(ib)ib.draw(rtl?L+w-sw*.55:L+sw*.55-ib.w,Y-fs*.42);}};}
+        c.draw(M?L+fs*.07:L+sw+fs*.07,Y);
+        if(ib)ib.draw(M?L+w-sw*.55:L+sw*.55-ib.w,Y-fs*.42);}};}
   }
   return none;
 }
