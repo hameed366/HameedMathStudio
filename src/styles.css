@@ -361,3 +361,17 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 .objbar button:active{background:var(--hover,#eef1f7)}
 .objbar [data-ob=del]{color:#c62828}
 body:has(#objBar) .toast{bottom:118px} /* keep messages above the object bar */
+/* v1.6.1 header + touch targets (engine v2.1 audit): header controls keep full size on narrow phones; touch screens get 44px-tall targets,
+   and 44px-wide ones wherever the header has room (tablets keep the shrinking width so nothing overlaps) */
+.tb-end,.tb-end>*{flex:none}
+@media (max-width:760px){.brand{flex:0 1 auto;min-width:0;overflow:hidden}.brand>div{min-width:0}.brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}}
+@media (max-width:380px){.titlebar{gap:8px;padding-inline:8px}.brand{gap:6px}.brand .logo{width:30px;height:30px}.tb-end{gap:4px}}
+@media (pointer:coarse){
+  .tb-end .ib{width:44px;height:44px}
+  .qat button{height:44px}
+  .titlebar .seg.sm button{min-height:44px}
+  .menubar>button{min-height:44px}
+  .rtabs button{min-height:44px}
+}
+@media (pointer:coarse) and (min-width:1101px){.qat button{width:44px;flex:none}}
+@media (pointer:coarse) and (max-width:760px),(pointer:coarse) and (min-width:1101px){.titlebar .seg.sm button{min-width:44px;padding-inline:8px}}

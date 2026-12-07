@@ -111,7 +111,8 @@ function renderMenus(){$('#menubar').innerHTML=MENUS.map(([k],i)=>`<button data-
   $$('#menubar>button').forEach(b=>b.onclick=()=>{const was=b.classList.contains('on');closePop();if(was)return;b.classList.add('on');popMenu(b,MENUS[+b.dataset.m][1]);});
   $('#menuBtn').innerHTML=ic('menu');$('#menuBtn').onclick=e=>popMenu(e.currentTarget,MENUS.flatMap(m=>m[1].concat('-')).slice(0,-1));
   $('#qat').innerHTML=ui.qat.filter(id=>CMD[id]).map(id=>`<button data-c="${id}" data-tt="${id}" ${CMD[id].sc?`data-sc="${CMD[id].sc}"`:''}>${ic(CMD[id].ic)}</button>`).join('');
-  $$('#qat [data-c]').forEach(b=>b.onclick=()=>run(b.dataset.c));}
+  $$('#qat [data-c]').forEach(b=>b.onclick=()=>run(b.dataset.c));
+  apply($('#qat'));}// QAT is rebuilt after the global apply() in refreshAll, so name its buttons here
 
 /* ---------- ribbon ---------- */
 function galItems(key){return GAL[key].map(([tex,ar,en])=>({tex,label:lang==='ar'?ar:en}));}
@@ -214,7 +215,7 @@ function suggestFor(w){const S=$('#suggest');if(!w||w.length<2){S.classList.add(
 function renderSide(){$$('#sideTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.v===ui.side);b.onclick=()=>{ui.side=b.dataset.v;saveUi();renderSide();};});
   const B=$('#sideBody');
   if(ui.side==='lib'||ui.side==='recent'){const list=ui.side==='lib'?lib:eqHistory;
-    B.innerHTML=(ui.side==='lib'?`<button class="btn sm" id="libAdd">${ic('star',16)}${t('libSave')}</button><input class="lsearch" id="libQ" type="search" placeholder="${esc(t('search'))}" style="border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px 10px;font-size:16px">`:'')+
+    B.innerHTML=(ui.side==='lib'?`<button class="btn sm" id="libAdd">${ic('star',16)}${t('libSave')}</button><input class="lsearch" id="libQ" type="search" placeholder="${esc(t('search'))}" aria-label="${esc(t('search'))}" style="border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px 10px;font-size:16px">`:'')+
       (list.length?list.map((e,i)=>`<div class="libw" data-w="${i}"><button class="libi" data-i2="${i}" title="${esc(e.tex)}"><canvas></canvas></button><button class="x" data-d="${i}" aria-label="${esc(t('remove'))}">${ic('x',14)}</button></div>`).join(''):`<p class="empty">${t('libEmpty')}</p>`);
     B.querySelectorAll('[data-i2]').forEach(b=>{const e=list[+b.dataset.i2];thumb(b.querySelector('canvas'),e.tex,e.rtl,{fs:17,maxW:220,dig:e.dig,minW:200});
       b.onclick=()=>{if(!!e.rtl!==eq.rtl)setDir(!!e.rtl,false);if(e.dig)eq.dig=e.dig;ed.focus();ed.insert(e.tex);};});
@@ -252,8 +253,8 @@ function renderProps(light){if(ui.view==='doc'){if(!light)renderDocProps();retur
   <div class="pcard"><h3>${t('direction')}</h3>${seg('pDir',[['1','dirAr'],['0','dirEn']],eq.rtl?'1':'0')}</div>
   <div class="pcard"><h3>${t('digits')}</h3>${seg('pDig',[['h','digH'],['p','digP'],['w','digW']],eq.dig)}<label class="chk" style="min-height:30px"><input type="checkbox" id="pDigConv" checked><span style="font-size:12.5px">${t('convertDigits')}</span></label></div>
   ${E?`<div class="pcard"><h3>${ic('grid3',15)}${t('matrixOps')}</h3><div class="acts">${['rowAbove','rowBelow','colBefore','colAfter','delRow','delCol'].map(o=>`<button class="btn sm" data-op="${o}">${t(o)}</button>`).join('')}</div></div>`:''}
-  <div class="pcard"><h3>${t('size')}</h3><select id="pPt" class="fld" style="border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px;font-size:15px">${[10,11,12,14,16,18,20,24,28,32,40,48].map(n=>`<option ${n===opt.pt?'selected':''}>${n}</option>`).join('')}</select></div>
-  <div class="pcard"><h3>${t('color')}</h3><div class="swatches" id="pCol">${['#111111','#0f2347','#1d3fa8','#c62828','#1b7f3a','#7a4f01'].map(c=>`<button data-c="${c}" style="background:${c}" class="${c===opt.color?'on':''}" aria-label="${c}"></button>`).join('')}<input type="color" id="pColC" value="${opt.color}" style="width:34px;height:30px;border:0;background:none;padding:0"></div></div>
+  <div class="pcard"><h3>${t('size')}</h3><select id="pPt" aria-label="${esc(t('size'))}" class="fld" style="border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px;font-size:15px">${[10,11,12,14,16,18,20,24,28,32,40,48].map(n=>`<option ${n===opt.pt?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="pcard"><h3>${t('color')}</h3><div class="swatches" id="pCol">${['#111111','#0f2347','#1d3fa8','#c62828','#1b7f3a','#7a4f01'].map(c=>`<button data-c="${c}" style="background:${c}" class="${c===opt.color?'on':''}" aria-label="${c}"></button>`).join('')}<input type="color" id="pColC" aria-label="${esc(t('color'))}" value="${opt.color}" style="width:34px;height:30px;border:0;background:none;padding:0"></div></div>
   <div class="pcard"><h3>${t('bg')}</h3>${seg('pBg',[['clear','clearBg'],['white','white']],opt.bg)}</div>
   <div class="pcard"><h3>${t('dpi')}</h3>${seg('pDpi',[[150,'d150'],[300,'d300'],[600,'d600']],opt.dpi)}</div>
   <div class="pcard"><h3>${ic('code',15)}${t('code')}</h3><textarea class="tex" id="cfx" rows="3" spellcheck="false" aria-label="LaTeX">${esc(eq.fx)}</textarea><textarea class="tex" id="cfa" rows="2" spellcheck="false" aria-label="LaTeX answer" placeholder="${esc(t('fAns'))}">${esc(eq.fa)}</textarea></div>
