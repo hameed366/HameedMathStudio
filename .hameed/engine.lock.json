@@ -1,0 +1,12 @@
+{
+ "engine": "Hameed-Math-AI-Engine",
+ "version": "2.3.0",
+ "pin": "v2.3.0",
+ "repository": "https://github.com/hameed366/Hameed-Math-AI-Engine",
+ "skills_tree_sha256": "f9a98b6ea98059f49bb3857df2b40f6b059b3da470c5e494c7dbd8c27ff756f4",
+ "updated_at": "2026-12-08T07:04:03",
+ "targets": [
+  ".claude/skills",
+  ".agents/skills"
+ ]
+}

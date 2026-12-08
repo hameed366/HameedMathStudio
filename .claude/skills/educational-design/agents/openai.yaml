@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Educational Design"
+  short_description: "Designs math learning experiences: objectives, grade-appropriate exercises, scaffolding, feedback and assessment aligned"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

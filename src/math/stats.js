@@ -26,4 +26,4 @@ export function stemLeaf(a){const m=new Map();for(const v of sorted(a)){const st
   const stems=[...m.keys()];const out=[];for(let s=Math.min(...stems);s<=Math.max(...stems);s++)out.push([s,m.get(s)||[]]);return out;}
 // probability tree: stages = [[{label,p}, ...], ...]; every path and its probability
 export function treePaths(stages){let paths=[{labels:[],p:1}];for(const st of stages){const next=[];for(const pa of paths)for(const br of st)next.push({labels:[...pa.labels,br.label],p:pa.p*br.p});paths=next;}return paths;}
-export function parseNums(text){return String(text||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[−–]/g,'-').split(/[\s,،;؛\n]+/).map(s=>s.trim()).filter(Boolean).map(Number).filter(v=>Number.isFinite(v));}
+export function parseNums(text){return String(text||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[−–]/g,'-').split(/[\s,،;؛\n]+/).map(s=>s.trim()).filter(Boolean).map(s=>s.replace(/^(\d*\.?\d+)-$/,'-$1')).map(Number).filter(v=>Number.isFinite(v));}

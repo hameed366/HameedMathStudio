@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: iPhone & iPad"
+  short_description: "Optimises web apps for iPhone and iPad: safe areas, touch, Safari quirks, home-screen install, orientation"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

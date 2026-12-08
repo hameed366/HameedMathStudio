@@ -6,7 +6,7 @@ import {mParse,MED} from './engine.js';
 import {toOMML} from './omml.js';
 import {toMathML,mathmlToLatex} from './mathml.js';
 import {eqPng,eqSvg} from './render.js';
-export const VERSION='1.6.0';
+export const VERSION='1.7.0';
 const LOG='hms-errlog',MAX=100;
 // uncaught errors and rejected promises are kept (last 100) so they show up in the report
 export function installErrorLog(){const push=(kind,msg,where)=>{try{const l=store.get(LOG,[]);l.push({t:new Date().toISOString(),kind,msg:String(msg).slice(0,400),where:String(where||'').slice(0,200)});

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101D32">
+<title>ورقة تدريب: الكسور والأعداد السالبة | Hameed Math</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+<style>
+  /* Personality: "Exam Paper" (ورقة اختبار) — calm printed sheet, numbered column, answer lines. */
+  body { margin: 0; }
+  .sheet { max-inline-size: 52rem; margin-inline: auto; padding-block: var(--hm-space-6); }
+  .masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--hm-space-3); border-block-end: 3px double var(--hm-brand); padding-block-end: var(--hm-space-3); }
+  .masthead h1 { font-size: var(--hm-size-2xl); margin: 0; color: var(--hm-brand); }
+  .wordmark { font-weight: var(--hm-weight-bold); letter-spacing: .02em; color: var(--hm-text-accent); }
+  .meta { color: var(--hm-text-muted); font-size: var(--hm-size-sm); margin-block-start: var(--hm-space-2); }
+  .accent-rule { block-size: 4px; inline-size: 4rem; background: var(--hm-accent); border: 0; margin-block: var(--hm-space-5); }
+  .check { display: flex; flex-wrap: wrap; gap: var(--hm-space-3); align-items: end; margin-block-start: var(--hm-space-3); }
+  .check .hm-field { flex: 1 1 10rem; }
+  #feedback:empty { display: none; }
+  figure { margin: var(--hm-space-5) 0; }
+  figcaption { color: var(--hm-text-muted); font-size: var(--hm-size-sm); }
+  svg { max-inline-size: 100%; height: auto; }
+</style>
+</head>
+<body class="hm-root">
+<main class="sheet hm-safe">
+  <header class="masthead">
+    <div>
+      <h1>الكسور والأعداد السالبة</h1>
+      <p class="meta">الصف السابع · ورقة تدريب 1 · الزمن: 20 دقيقة</p>
+    </div>
+    <span class="wordmark">حميد للرياضيات <span lang="en">Hameed Math</span></span>
+  </header>
+
+  <hr class="accent-rule">
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">أولًا: احسب</h2>
+    <div class="hm-exercise">
+      <span class="hm-exercise__num">1</span>
+      <p>أوجد ناتج <math><mn>3</mn><mo>−</mo><mn>5</mn></math> ثم اكتب الإجابة في المربع.</p>
+    </div>
+    <div class="hm-exercise">
+      <span class="hm-exercise__num">2</span>
+      <p>بسّط الكسر <math><mfrac><mn>12</mn><mn>18</mn></mfrac></math> إلى أبسط صورة: <span class="hm-answer-line" aria-hidden="true"></span></p>
+    </div>
+    <div class="hm-exercise">
+      <span class="hm-exercise__num">3</span>
+      <p>احسب <math><msup><mrow><mo>(</mo><mo form="prefix">−</mo><mn>2</mn><mo>)</mo></mrow><mn>3</mn></msup><mo>+</mo><msqrt><mn>49</mn></msqrt></math>، ثم قارنه بالعدد <math><mn>1</mn><mfrac><mn>1</mn><mn>2</mn></mfrac></math>.</p>
+    </div>
+
+    <form class="check" id="check-form" novalidate>
+      <div class="hm-field">
+        <label for="answer1">الإجابة عن السؤال 1</label>
+        <input id="answer1" name="answer1" dir="ltr" inputmode="decimal" autocomplete="off" style="font-size: 1.0625rem">
+      </div>
+      <button class="hm-button" type="submit">تحقّق</button>
+    </form>
+    <p id="feedback" role="status" aria-live="polite"></p>
+  </section>
+
+  <hr class="hm-rule">
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">ثانيًا: هندسة</h2>
+    <figure>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 210" width="280" height="210" role="img" aria-label="مثلث قائم الزاوية أضلاعه 3 و4 و5">
+        <polygon points="40,170 240,170 40,20" fill="none" stroke="#20242B" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M54,170 L54,156 L40,156" fill="none" stroke="#286B66" stroke-width="1.5"/>
+        <text x="24" y="186" font-size="18" direction="ltr">A</text>
+        <text x="246" y="186" font-size="18" direction="ltr">B</text>
+        <text x="26" y="18" font-size="18" direction="ltr">C</text>
+        <text x="140" y="194" font-size="15" text-anchor="middle" direction="ltr">4</text>
+        <text x="24" y="100" font-size="15" text-anchor="middle" direction="ltr">3</text>
+        <text x="152" y="88" font-size="15" text-anchor="middle" direction="ltr">5</text>
+      </svg>
+      <figcaption>المثلث <math><mi>A</mi><mi>B</mi><mi>C</mi></math> قائم في <math><mi>A</mi></math>. تحقّق أن <math><msup><mn>3</mn><mn>2</mn></msup><mo>+</mo><msup><mn>4</mn><mn>2</mn></msup><mo>=</mo><msup><mn>5</mn><mn>2</mn></msup></math>.</figcaption>
+    </figure>
+  </section>
+</main>
+<script>
+  document.getElementById('check-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = document.getElementById('answer1').value.trim().replace('−', '-').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const fb = document.getElementById('feedback');
+    const ok = Number(raw) === -2;
+    fb.className = 'hm-feedback ' + (ok ? 'hm-feedback--success' : 'hm-feedback--danger');
+    fb.textContent = ok ? 'إجابة صحيحة: ' : 'حاول مرة أخرى: ابدأ من 3 وتحرّك 5 خطوات إلى اليسار على خط الأعداد.';
+    if (ok) { const m = document.createElement('span'); m.className = 'hm-math'; m.dir = 'ltr'; m.textContent = '3 − 5 = −2'; fb.append(m); }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Visual Critic"
+  short_description: "Screenshots rendered interfaces on phone, tablet and desktop and reviews them for layout, hierarchy, contrast, clipping "
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

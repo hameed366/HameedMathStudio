@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: PDF Worksheets"
+  short_description: "Produces printable Arabic/English math worksheets and PDFs with correct RTL, embedded fonts, pagination and answer space"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

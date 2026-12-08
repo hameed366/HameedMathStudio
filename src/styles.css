@@ -361,3 +361,45 @@ textarea.tex{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;u
 .objbar button:active{background:var(--hover,#eef1f7)}
 .objbar [data-ob=del]{color:#c62828}
 body:has(#objBar) .toast{bottom:118px} /* keep messages above the object bar */
+/* v1.6.1 header + touch targets (engine v2.1 audit): header controls keep full size on narrow phones; touch screens get 44x44 targets.
+   Whatever does not fit goes into «المزيد» (see v1.7 below) instead of shrinking. */
+.tb-end,.tb-end>*{flex:none}
+@media (max-width:760px){.brand{flex:0 1 auto;min-width:0;overflow:hidden}.brand>div{min-width:0}.brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}}
+@media (max-width:380px){.titlebar{gap:8px;padding-inline:8px}.brand{gap:6px}.brand .logo{width:30px;height:30px}.tb-end{gap:4px}}
+@media (pointer:coarse){
+  .tb-end .ib{width:44px;height:44px}
+  .titlebar .seg.sm button{min-height:44px;min-width:44px;padding-inline:8px}
+  .menubar>button{min-height:44px}
+  .rtabs button{min-height:44px}
+}
+/* v1.7 adaptive toolbar (B-48): «المزيد» holds whatever does not fit; nothing is removed */
+.qat .ql{display:none}
+.titlebar{overflow:hidden}
+@media (min-width:761px){.menubar,.qat{flex:none}.qat>button{flex:none}}
+.titlebar.compact .menubar{display:none}.titlebar.compact #menuBtn{display:grid!important}
+.qat .mmore span{display:none}
+.mmore.rbtn .ic{width:22px;height:22px}
+.mpop{position:fixed;z-index:41;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px -10px rgba(10,20,45,.35);padding:10px;max-width:min(560px,94vw);max-height:70vh;overflow:auto;overscroll-behavior:contain}
+.mpop.r{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-start}
+.mpop.r .rgroup{border:1px solid var(--line);border-radius:12px;padding:6px 8px 4px}
+.mpop.q{display:flex;flex-direction:column;gap:2px;min-width:220px}
+.mpop.q button{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);border-radius:9px;padding:6px 10px;min-height:44px;text-align:start;font-size:14px}
+.mpop.q button:hover,.mpop button:focus-visible{background:var(--soft)}
+.mpop button:focus-visible,.mmore:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+@media (pointer:coarse){
+  .rbtn.sm{min-height:44px;min-width:44px}
+  .rgroup .rcol{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:4px}
+  .rsel{min-height:44px}
+  .qat>button,.qat .mmore{width:44px;height:44px;flex:none}
+}
+@media (pointer:coarse){
+  .seg button{min-height:44px;min-width:44px}
+  #pColC{width:44px!important;height:44px!important}
+  .side-tabs button,.side .btn.sm,.side .lsearch{min-height:44px}
+  .ctools .ib,.frow-end .ib{width:44px;height:44px}
+  .mkb-tabs button,.mkb-top input{min-height:44px;min-width:44px}.mkb-top .ib{width:44px;height:44px}
+  .btn{min-height:44px}
+  .status button{min-width:44px;min-height:44px}.status input[type=range]{height:44px}
+  .swatches button{width:44px;height:44px}.chk{min-height:44px!important}.chk input{width:24px;height:24px}
+  .props .fld,.props select{min-height:44px}
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Kuwaiti Notation"
+  short_description: "Arabic math notation per Kuwait Ministry of Education textbooks"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

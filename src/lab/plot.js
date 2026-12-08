@@ -102,7 +102,7 @@ function renderAnalysis(){const P=$('#plotAna');if(!P)return;const cv=$('#plotC'
 export function renderList(){const L=$('#plotList');if(!L)return;const rows=S.rows;
   L.innerHTML=rows.map((r,i)=>{const c=r.src.trim()?classify(r.src):null,bad=c&&c.kind==='error';
     return `<div class="erow${i===sel?' on':''}${bad?' bad':''}" data-r="${i}"><button class="edot" data-tog="${i}" style="background:${r.show?r.color:'transparent'};border-color:${r.color}" title="${t('showHide')}"></button>
-    <input class="ein" data-in="${i}" dir="auto" value="${esc(r.src)}" placeholder="${esc(t('plotPh'))}" spellcheck="false" autocomplete="off"><input type="color" class="ecol" data-col="${i}" value="${r.color}" title="${t('color')}">
+    <input class="ein" data-in="${i}" aria-label="${esc(t('plotPh'))} ${i+1}" dir="auto" value="${esc(r.src)}" placeholder="${esc(t('plotPh'))}" spellcheck="false" autocomplete="off"><input type="color" class="ecol" data-col="${i}" value="${r.color}" title="${t('color')}">
     <button class="ib sm" data-del="${i}" title="${t('remove')}">×</button></div>`;}).join('');
   L.querySelectorAll('[data-in]').forEach(inp=>{const i=+inp.dataset.in;inp.onfocus=()=>{sel=i;L.querySelectorAll('.erow').forEach(e=>e.classList.toggle('on',+e.dataset.r===i));renderAnalysis();};
     inp.oninput=()=>{S.rows[i].src=inp.value;const c=inp.value.trim()?classify(inp.value):null;inp.parentNode.classList.toggle('bad',!!c&&c.kind==='error');

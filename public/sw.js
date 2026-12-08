@@ -1,5 +1,6 @@
 // Offline support: keep the app shell and fonts after the first visit.
-const C='hms-v1';
+// B-51: one cache per release (sw.js?v=<package version>); activate deletes the caches of older releases.
+const C='hms-'+(new URL(self.location.href).searchParams.get('v')||'dev');
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png'])).catch(()=>{}));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);

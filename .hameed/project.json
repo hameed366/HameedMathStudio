@@ -1,0 +1,4 @@
+{
+  "math_notation": "bilingual",
+  "note": "Arabic UI uses Kuwaiti notation (RTL numeric inputs, sign on the right, e.g. ٣−); English UI uses Latin notation. Numeric inputs must carry an explicit dir."
+}

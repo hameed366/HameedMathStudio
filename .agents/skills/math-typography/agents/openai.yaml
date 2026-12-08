@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Math Typography"
+  short_description: "Renders and checks mathematical notation (fractions, powers, roots, negatives, mixed numbers) in web pages, worksheets a"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true
