@@ -1,7 +1,7 @@
 {
  "engine": "hameed-math",
  "version": "2.3.0",
- "installed_at": "2026-12-08T06:07:22",
+ "installed_at": "2026-12-08T07:04:03",
  "skills": [
   "accessibility",
   "apple-experience",
@@ -57,8 +57,8 @@
   "auto-debugger/agents/openai.yaml": "7e7f8e278a563bc75e3e2e5cc916118617fb1edb0a984feba9afb9f237c2301c",
   "auto-debugger/references/debug-recipes.md": "b04fea360121158f1a3127f9530295fb50a7261c35344cb7c1d034110625c18d",
   "auto-debugger/references/dev-cycle.md": "06c6cfbd872a924a7bd20281c8e42ee5e9e4e5a80a8add8ee725a0fff34f7744",
-  "auto-debugger/references/memory/MEMORY.md": "e812e75139e67a460a351198bff57588c5640eb8c7ec2e3376a1444863650d26",
-  "auto-debugger/references/memory/entries.jsonl": "f5ac6f1caeda64c417241be3c93296de2060289fa516165758fc2c56f96cb7ed",
+  "auto-debugger/references/memory/MEMORY.md": "b85db85f73777c1f3fb754ebbde7a07a6315ea5ae51070974b9c2fd636cb73f0",
+  "auto-debugger/references/memory/entries.jsonl": "858f61ff266669b40926edc1f615dcd4e60c6bba83126621f50740447927d6f2",
   "auto-debugger/scripts/bug_log.py": "ccf17df43b0d8e11746382ad10615446db9ce379df8b8dafcffdb060d897efce",
   "auto-debugger/scripts/eng_memory.py": "141bd03dadae03b2406567c1a1e3bb80e31dc1c3732f2431ce152c252fec36f9",
   "auto-debugger/scripts/hm_notation.py": "ac289121f8a8b1f628b45ba9baf343773a2d91526173861630357e8c7b452419",
@@ -99,7 +99,7 @@
   "motion-design/scripts/check_motion.py": "76ccab5c1ac19b66b84d6dc2bfc0c3819a6325e6fd42edbf68e74e56bb486703",
   "pdf-layout/SKILL.md": "12ac529a9374579fe54d06bfd385eef1a3b599fcf05db184c99d071ba66e8f5f",
   "pdf-layout/agents/openai.yaml": "bb2b82a4b11f2b5b1179fc21a1f1c5cb69365f4d2804b39cd321a2a2f94d347f",
-  "pdf-layout/assets/print.css": "1a61316abf30d2ed822fe9d5e14eb37a827be5c3a172169964213e3b70b3dd68",
+  "pdf-layout/assets/print.css": "4a4b5900dbd2409b5e49c2c4610b140c17cb0dfb88004ca74593c6f48827e360",
   "pdf-layout/assets/tokens.css": "4f2ad5edc73c87afc94b7e48e90dc7a3a8543b2bdfaba01b5fac42d987a1572f",
   "pdf-layout/assets/worksheet-template.html": "9f45820894caa933276f2efb6f1adc91743ac3857bc61c28c1af4502157a97c8",
   "pdf-layout/scripts/check_pdf.py": "4617e63a5eb7c52df449de5d7e8b39c24fd8a6e82311fa2d92bda24d3524a5b7",

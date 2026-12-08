@@ -33,7 +33,14 @@ function fixChart(){if(!MODES.some(m=>m[0]===S.mode))S.mode='values';if(!CHARTS[
 const toW=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[−–]/g,'-').trim();
 // a probability written as 0.25, 1/4 or ٠٫٢٥ — read without evaluating anything
 export function parseProb(s){s=toW(s);let m=s.match(/^(\d*\.?\d+)\s*\/\s*(\d*\.?\d+)$/);if(m){const d=+m[2];return d?+m[1]/d:NaN;}m=s.match(/^(\d*\.?\d+)%$/);if(m)return +m[1]/100;return /^\d*\.?\d+$/.test(s)?+s:NaN;}
-const pnum=s=>{s=toW(s);return /^-?\d*\.?\d+$/.test(s)?+s:NaN;};
+// a number typed or pasted in either writing: Hindi or Western digits, ٫ or ., and the sign before or after (٣− as written in Kuwaiti books)
+export const pnum=s=>{const m=toW(s).match(/^(-?)(\d*\.?\d+)(-?)$/);return m&&!(m[1]&&m[3])?(m[1]||m[3]?-1:1)*+m[2]:NaN;};
+const HD='٠١٢٣٤٥٦٧٨٩';
+// one number as an input shows it. Arabic: Hindi digits and ٫, the sign first in logical order so the RTL field shows it on the right (٣−).
+// English: Western digits, sign on the left. Only the text changes; the stored number stays as it is.
+export function numIn(v,A){if(typeof v!=='number'||!Number.isFinite(v))return String(v??'');let s=String(Math.abs(v));if(A)s=s.replace(/[0-9]/g,d=>HD[d]).replace('.','٫');return (v<0?(A?'−':'-'):'')+s;}
+// every number in free text (values, pairs) in the active writing; other text is left alone
+export function locText(t,A){return String(t??'').replace(/(^|[\s,،;؛])([-−–]?)([0-9٠-٩]*[.٫]?[0-9٠-٩]+)([-−–]?)(?=$|[\s,،;؛])/g,(m,pre,a,n,b)=>{if(a&&b)return m;const w=toW(n);if(!/^\d*\.?\d+$/.test(w))return m;const neg=!!(a||b);return pre+(neg?(A?'−':'-'):'')+(A?w.replace(/[0-9]/g,d=>HD[d]).replace('.','٫'):w);});}
 /* ---------- data ---------- */
 export function dataset(){const m=S.mode;
   if(m==='values'){const a=ST.parseNums(S.values);return a.length?{kind:'values',a,d:ST.describe(a),ft:ST.freqTable(a)}:null;}
@@ -200,11 +207,11 @@ export function resultTex(){return statSteps().flatMap(s=>[s.law,s.sub,s.res].fi
 /* ---------- side panel ---------- */
 export function renderSide(){const B=$('#statSide');if(!B)return;const m=S.mode;
   let data='';
-  if(m==='values')data=`<label class="fld"><span>${tx('القيم (افصل بمسافة أو فاصلة)','Values (space or comma separated)')}</span><textarea id="stVals" rows="4" dir="auto">${esc(S.values)}</textarea></label>`;
+  if(m==='values')data=`<label class="fld"><span>${tx('القيم (افصل بمسافة أو فاصلة)','Values (space or comma separated)')}</span><textarea id="stVals" rows="4" dir="${ar()?'rtl':'ltr'}">${esc(locText(S.values,ar()))}</textarea></label>`;
   else if(m==='freq')data=rowsEditor('freq',[tx('القيمة','Value'),tx('التكرار','Freq.')],S.freq);
   else if(m==='grouped')data=rowsEditor('grouped',[tx('من','From'),tx('إلى','To'),tx('التكرار','Freq.')],S.grouped);
   else if(m==='cat')data=rowsEditor('cats',[tx('الفئة','Category'),tx('التكرار','Freq.')],S.cats);
-  else if(m==='pairs')data=`<label class="fld"><span>${tx('زوج في كل سطر: س ص','One pair per line: x y')}</span><textarea id="stPairs" rows="6" dir="ltr">${esc(S.pairs)}</textarea></label>`;
+  else if(m==='pairs')data=`<label class="fld"><span>${tx('زوج في كل سطر: س ص','One pair per line: x y')}</span><textarea id="stPairs" rows="6" dir="${ar()?'rtl':'ltr'}">${esc(locText(S.pairs,ar()))}</textarea></label>`;
   else data=probEditor();
   B.innerHTML=`<div class="lhead"><b>${tx('البيانات','Data')}</b><span class="seg sm" id="stLang"><button data-v="ar" class="${ar()?'on':''}">ع ٣</button><button data-v="en" class="${ar()?'':'on'}">A 3</button></span></div>
    <div class="seg sm wrap" id="stMode">${MODES.map(([id,a,e])=>`<button data-v="${id}" class="${id===m?'on':''}">${esc(tx(a,e))}</button>`).join('')}</div>${data}
@@ -215,14 +222,18 @@ export function renderSide(){const B=$('#statSide');if(!B)return;const m=S.mode;
   $$('#stChart button').forEach(b=>b.onclick=()=>{S.chart=b.dataset.v;save();renderSide();draw();});
   $$('#stLang button').forEach(b=>b.onclick=()=>{S.ar=b.dataset.v==='ar';save();renderSide();draw();});
   $('#stTitle').oninput=e=>{S.title=e.target.value;save();draw();};if($('#stSample'))$('#stSample').onchange=e=>{S.sample=e.target.checked;save();draw();};
-  if($('#stVals'))$('#stVals').oninput=e=>{S.values=e.target.value;save();draw();};if($('#stPairs'))$('#stPairs').oninput=e=>{S.pairs=e.target.value;save();draw();};
+  // free text: read as typed; after a paste or when the field is left, every number is rewritten in the active writing
+  const tidy=(el,k)=>{const v=locText(el.value,ar());if(v!==el.value){el.value=v;el.setSelectionRange(v.length,v.length);}S[k]=v;save();draw();};
+  [['stVals','values'],['stPairs','pairs']].forEach(([id,k])=>{const el=$('#'+id);if(!el)return;el.oninput=()=>{S[k]=el.value;save();draw();};el.onchange=()=>tidy(el,k);el.onpaste=()=>setTimeout(()=>tidy(el,k));});
   B.querySelectorAll('[data-rows]').forEach(tb=>{const key=tb.dataset.rows;
     tb.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{const [i,j]=inp.dataset.c.split(',').map(Number);const v=key==='cats'&&j===0?inp.value:pnum(inp.value);if(key!=='cats'||j!==0){inp.classList.toggle('bad',!Number.isFinite(v));if(!Number.isFinite(v))return;}S[key][i][j]=v;save();draw();});
+    // a number cell shows its value in the active writing once it is left or after a paste (the stored number does not change)
+    tb.querySelectorAll('input[inputmode]').forEach(inp=>{const fix=()=>{const [i,j]=inp.dataset.c.split(',').map(Number);const v=S[key][i]&&S[key][i][j];if(typeof v==='number'&&Number.isFinite(pnum(inp.value)))inp.value=numIn(v,ar());};inp.onchange=fix;inp.onpaste=()=>setTimeout(fix);});
     tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S[key].splice(+b.dataset.del,1);save();renderSide();draw();});
     tb.parentNode.querySelector('[data-addrow]').onclick=()=>{const L=S[key],last=L[L.length-1];let row;if(key==='grouped'){const w=last?last[1]-last[0]:10;row=last?[last[1],last[1]+w,0]:[0,10,0];}else if(key==='freq')row=[last?last[0]+1:0,0];else row=[tx('فئة','item'),0];L.push(row);save();renderSide();draw();};});
   wireProb();}
-function rowsEditor(key,head,rows){const show=v=>typeof v==='number'?(ar()?String(v).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]).replace('.','٫'):String(v)):v;
-  return `<div class="strows"><table data-rows="${key}"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${r.map((v,j)=>`<td><input data-c="${i},${j}" value="${esc(show(v))}" ${key==='cats'&&j===0?'dir="auto"':'inputmode="decimal" dir="ltr"'}></td>`).join('')}<td><button class="ib sm" data-del="${i}">×</button></td></tr>`).join('')}</tbody></table><button class="btn sm" data-addrow>${tx('+ صف','+ row')}</button></div>`;}
+function rowsEditor(key,head,rows){const show=v=>typeof v==='number'?numIn(v,ar()):v,nd=ar()?'rtl':'ltr';
+  return `<div class="strows"><table data-rows="${key}"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${r.map((v,j)=>`<td><input data-c="${i},${j}" value="${esc(show(v))}" ${key==='cats'&&j===0?'dir="auto"':`inputmode="decimal" dir="${nd}"`}></td>`).join('')}<td><button class="ib sm" data-del="${i}">×</button></td></tr>`).join('')}</tbody></table><button class="btn sm" data-addrow>${tx('+ صف','+ row')}</button></div>`;}
 function ntPicker(){const nt=S.nt||(S.nt={perm:'L',comb:'binom',prob:'L'}),sel=(k,opts)=>`<select data-nt="${k}" class="rsel">${opts.map(([v,l])=>`<option value="${v}"${nt[k]===v?' selected':''}>${l}</option>`).join('')}</select>`;
   return `<div class="pcard"><b>${tx('صيغة الرموز في الحل','Notation in the solution')}</b><div class="solps">
    <label class="fld sm"><span>${tx('التباديل','Permutations')}</span>${sel('perm',[['L','ل(ن ، ر)'],['sup','ⁿلᵣ'],['P','P(n , r)']])}</label>

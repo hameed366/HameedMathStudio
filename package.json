@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/core.test.mjs tests/math.test.mjs tests/stats.test.mjs tests/solids.test.mjs tests/studio.test.mjs tests/symbols.test.mjs tests/store.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/math.test.mjs tests/stats.test.mjs tests/solids.test.mjs tests/studio.test.mjs tests/symbols.test.mjs tests/store.test.mjs tests/statnum.test.mjs",
     "dev": "vite",
     "build": "vite build",
     "build:single": "vite build --mode single",
@@ -16,6 +16,7 @@
     "test:e2e": "python3 tests/e2e_playwright.py",
     "test:crawl": "python3 tests/crawl_playwright.py",
     "test:edge": "python3 tests/edge_playwright.py",
+    "test:statneg": "python3 tests/statneg_playwright.py",
     "test:toolbar": "python3 tests/toolbar_playwright.py",
   "test:pwa": "python3 tests/pwa_a11y_playwright.py",
     "check": "npm run lint && npm test && npm run build:single && npm run test:e2e && npm run test:edge"
