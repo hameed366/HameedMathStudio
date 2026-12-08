@@ -53,6 +53,8 @@ jobs:
         run: python tests/e2e_playwright.py
       - name: Edge cases (damaged data, offline, storage full, huge input)
         run: python tests/edge_playwright.py
+      - name: Adaptive toolbar (phone, iPad, Split View, keyboard, caret)
+        run: python tests/toolbar_playwright.py
       - name: Click-through of every control
         run: python tests/crawl_playwright.py
         env:

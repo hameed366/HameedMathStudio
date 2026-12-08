@@ -105,14 +105,72 @@ function popMenu(anchor,items){const p=$('#pop');p.innerHTML=items.map(id=>id===
   p.classList.remove('hidden');const r=anchor.getBoundingClientRect(),W=p.offsetWidth,H=p.offsetHeight;
   let x=lang==='ar'?r.right-W:r.left;x=Math.max(6,Math.min(innerWidth-W-6,x));let y=r.bottom+4;if(y+H>innerHeight-6)y=Math.max(6,innerHeight-H-6);p.style.left=x+'px';p.style.top=y+'px';
   p.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{closePop();run(b.dataset.c);});}
-const closePop=()=>{$('#pop').classList.add('hidden');$$('.menubar>button').forEach(b=>b.classList.remove('on'));$$('.gal').forEach(g=>g.remove());};
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,.gal,.menubar>button,.rbtn,#menuBtn'))closePop();});
+const closePop=()=>{closeMore();$('#pop').classList.add('hidden');$$('.menubar>button').forEach(b=>b.classList.remove('on'));$$('.gal').forEach(g=>g.remove());};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,.gal,.menubar>button,.rbtn,#menuBtn,.mpop,.mmore'))closePop();});
 function renderMenus(){$('#menubar').innerHTML=MENUS.map(([k],i)=>`<button data-m="${i}" role="menuitem">${t(k)}</button>`).join('');
   $$('#menubar>button').forEach(b=>b.onclick=()=>{const was=b.classList.contains('on');closePop();if(was)return;b.classList.add('on');popMenu(b,MENUS[+b.dataset.m][1]);});
   $('#menuBtn').innerHTML=ic('menu');$('#menuBtn').onclick=e=>popMenu(e.currentTarget,MENUS.flatMap(m=>m[1].concat('-')).slice(0,-1));
-  $('#qat').innerHTML=ui.qat.filter(id=>CMD[id]).map(id=>`<button data-c="${id}" data-tt="${id}" ${CMD[id].sc?`data-sc="${CMD[id].sc}"`:''}>${ic(CMD[id].ic)}</button>`).join('');
+  morePop('hmQatPop','q').replaceChildren();$('#qat').innerHTML=ui.qat.filter(id=>CMD[id]).map((id,i)=>`<button data-c="${id}" data-qi="${i}" data-tt="${id}" ${CMD[id].sc?`data-sc="${CMD[id].sc}"`:''}>${ic(CMD[id].ic)}<span class="ql">${esc(t(id))}</span></button>`).join('');
   $$('#qat [data-c]').forEach(b=>b.onclick=()=>run(b.dataset.c));
-  apply($('#qat'));}// QAT is rebuilt after the global apply() in refreshAll, so name its buttons here
+  apply($('#qat'));fitSoon(fitHeader);}// QAT is rebuilt after the global apply() in refreshAll, so name its buttons here
+
+/* ---------- adaptive toolbar | شريط أدوات متكيّف (B-48) ----------
+   Ribbon groups and quick-access buttons are listed most-used first. When there is not enough room, the trailing ones
+   move into a «المزيد» popover. The same DOM nodes move, so every handler, symbol, gallery and shortcut keeps working:
+   nothing is removed, and putting them back is just moving them again. The popover never takes focus on pointer use,
+   so the caret and the equation stay exactly where they were. */
+const MODK=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘':'Ctrl';
+const fitSoon=fn=>{cancelAnimationFrame(fn._r);fn._r=requestAnimationFrame(()=>fn());};
+let moreOpen=null,moreBack=null;
+function morePop(id,kind){let p=document.getElementById(id);if(p)return p;
+  p=document.createElement('div');p.id=id;p.className='mpop '+kind+' hidden';p.setAttribute('role','group');document.body.appendChild(p);
+  p.addEventListener('pointerdown',e=>{if(!e.target.closest('select,input,textarea,label'))e.preventDefault();});// keep caret / text selection
+  p.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMore(true);return;}
+    if(['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(e.key)&&e.target.matches('button')){const bs=[...p.querySelectorAll('button:not([disabled])')],i=bs.indexOf(e.target);
+      const fwd=e.key==='ArrowDown'||(e.key==='ArrowLeft'&&lang==='ar')||(e.key==='ArrowRight'&&lang!=='ar');
+      const j=e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(fwd?1:-1)+bs.length)%bs.length;e.preventDefault();bs[j].focus();}});
+  // a tool used from the popover closes it (gallery openers close it themselves through closePop)
+  p.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.matches('[data-gal],[data-sym],[data-laws]'))return;setTimeout(()=>closeMore(false),0);});
+  p.addEventListener('focusout',e=>{if(moreOpen===p&&e.relatedTarget&&!p.contains(e.relatedTarget)&&!e.relatedTarget.closest('.mmore,.gal,#dlg'))closeMore(false);});
+  return p;}
+function moreBtn(id,pop,cls,names){const b=document.createElement('button');b.type='button';b.id=id;b.className='mmore '+cls;
+  b.setAttribute('aria-haspopup','true');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',pop.id);
+  b.title=`${t('more')}: ${names.join('، ')}`+(cls==='rbtn'?` (${MODK}+.)`:'');b.setAttribute('aria-label',`${t('more')}: ${names.join(lang==='ar'?'، ':', ')}`);
+  b.innerHTML=`${ic('more',cls==='rbtn'?22:18)}<span>${esc(t('more'))}</span>`;pop.setAttribute('aria-label',t('moreOf'));
+  b.addEventListener('pointerdown',e=>e.preventDefault());
+  b.onclick=e=>{if(moreOpen===pop){closeMore(true);return;}openMore(b,pop,e.detail===0);};return b;}
+function openMore(btn,pop,kbd){closePop();moreBack=document.activeElement;pop.classList.remove('hidden');moreOpen=pop;btn.setAttribute('aria-expanded','true');
+  const r=btn.getBoundingClientRect(),W=pop.offsetWidth,H=pop.offsetHeight;let x=lang==='ar'?r.right-W:r.left;x=Math.max(6,Math.min(innerWidth-W-6,x));
+  let y=r.bottom+4;if(y+H>innerHeight-6)y=Math.max(6,r.top-H-4);pop.style.left=x+'px';pop.style.top=y+'px';
+  if(kbd){const f=pop.querySelector('button,select,input');f&&f.focus();}}
+function closeMore(toBtn){if(!moreOpen)return;const p=moreOpen;moreOpen=null;p.classList.add('hidden');
+  const b=document.querySelector(`[aria-controls="${p.id}"]`);if(b){b.setAttribute('aria-expanded','false');if(toBtn)b.focus();}
+  else if(toBtn&&moreBack&&moreBack.isConnected)moreBack.focus({preventScroll:true});}
+function fitRibbon(){const P=$('#rpanel');if(!P)return;const M=morePop('hmRibPop','r');if(moreOpen===M)closeMore(false);
+  P.querySelector('.rmore-g')?.remove();
+  const all=[...P.querySelectorAll(':scope>.rgroup[data-gi]'),...M.querySelectorAll('.rgroup[data-gi]')].sort((a,b)=>a.dataset.gi-b.dataset.gi);
+  all.forEach(g=>P.appendChild(g));P._w=P.clientWidth;
+  if(!P.clientWidth||P.scrollWidth<=P.clientWidth+1)return;
+  const wrap=document.createElement('div');wrap.className='rgroup rmore-g';wrap.innerHTML='<div class="gbody"></div><div class="glabel" aria-hidden="true">&nbsp;</div>';P.appendChild(wrap);
+  const mb=moreBtn('hmRibMore',M,'rbtn',[]);wrap.querySelector('.gbody').appendChild(mb);// reserve the button's room first
+  for(let i=all.length-1;i>0&&P.scrollWidth>P.clientWidth+1;i--)M.prepend(all[i]);
+  const names=[...M.querySelectorAll('.rgroup')].map(g=>g.getAttribute('aria-label'));
+  if(!names.length){wrap.remove();return;}
+  mb.replaceWith(moreBtn('hmRibMore',M,'rbtn',names));}
+function fitHeader(){const T=$('.titlebar'),Q=$('#qat');if(!T||!Q)return;const M=morePop('hmQatPop','q');if(moreOpen===M)closeMore(false);
+  T.classList.remove('compact');$('#hmQatMore')?.remove();
+  [...Q.querySelectorAll(':scope>[data-qi]'),...M.querySelectorAll('[data-qi]')].sort((a,b)=>a.dataset.qi-b.dataset.qi).forEach(b=>Q.appendChild(b));
+  if(innerWidth<=760||T.scrollWidth<=T.clientWidth+1)return;// phones: the menu button already holds every command
+  T.classList.add('compact');// 1) the six menus fold into the menu button (all items, same order)
+  if(T.scrollWidth<=T.clientWidth+1)return;
+  const bs=[...Q.querySelectorAll(':scope>[data-qi]')],mb=moreBtn('hmQatMore',M,'qbtn',[]);Q.appendChild(mb);// reserve the button's room first
+  for(let i=bs.length-1;i>=0&&T.scrollWidth>T.clientWidth+1;i--)M.prepend(bs[i]);// 2) trailing quick-access buttons go to «المزيد»
+  const names=[...M.querySelectorAll('[data-qi]')].map(b=>t(b.dataset.c));if(!names.length){mb.remove();return;}
+  mb.replaceWith(moreBtn('hmQatMore',M,'qbtn',names));}
+addEventListener('resize',()=>{fitSoon(fitHeader);const P=$('#rpanel');if(P&&P.clientWidth!==P._w)fitSoon(fitRibbon);});
+document.fonts&&document.fonts.ready.then(()=>{fitSoon(fitHeader);fitSoon(fitRibbon);});
+// the ribbon can be hidden (lab views) and shown again at a new width
+new ResizeObserver(()=>{const P=$('#rpanel');if(P&&P.clientWidth!==P._w)fitSoon(fitRibbon);}).observe(document.getElementById('rpanel'));
 
 /* ---------- ribbon ---------- */
 function galItems(key){return GAL[key].map(([tex,ar,en])=>({tex,label:lang==='ar'?ar:en}));}
@@ -120,19 +178,19 @@ function symItems(tabName){const tab=SYM_TABS.find(s=>s[0]===tabName);if(!tab)re
   if(tabName==='الثوابت')return CONSTS.map(c=>({tex:c[2],label:c[1],plain:c[3]}));
   return tab[1].filter(it=>it[1]!=='@chem').map(it=>({tex:it[1]!=null?it[1]:'\\'+GREEK_TEX[it[0]]+' ',label:it[0],plain:it[2]}));}
 function lawItems(){return LAWS.map(l=>({tex:eq.rtl?l[2]:l[3],label:lang==='ar'?l[0]:l[1]}));}
-function openGallery(anchor,title,items,extra){closePop();const g=document.createElement('div');g.className='gal';
+function openGallery(anchor,title,items,extra){const r=anchor.getBoundingClientRect();closePop();/* measure first: the anchor may sit in the «المزيد» popover that closePop hides */const g=document.createElement('div');g.className='gal';
   g.innerHTML=`<h4>${esc(title)}</h4><div class="galg">${items.map((it,i)=>`<button data-g="${i}" title="${esc(it.label)}"><canvas></canvas><span>${esc(it.label)}</span></button>`).join('')}</div>${extra?`<div class="acts" style="margin-top:8px">${extra}</div>`:''}`;
   document.body.appendChild(g);g.querySelectorAll('[data-g]').forEach(b=>{const it=items[+b.dataset.g],tex=typeof it.tex==='function'?it.tex(eq.rtl):it.tex;
     thumb(b.querySelector('canvas'),tex,eq.rtl,{fs:18,maxW:150,minW:60,minH:34,dig:eq.dig,ph:true});b.onclick=()=>{closePop();insertTex(it.tex,it.plain,it.label);};});
   g.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{closePop();run(b.dataset.c);});
-  const r=anchor.getBoundingClientRect(),W=g.offsetWidth,H=g.offsetHeight;let x=lang==='ar'?r.right-W:r.left;x=Math.max(6,Math.min(innerWidth-W-6,x));let y=r.bottom+4;if(y+H>innerHeight-6)y=Math.max(6,r.top-H-4);
+  const W=g.offsetWidth,H=g.offsetHeight;let x=lang==='ar'?r.right-W:r.left;x=Math.max(6,Math.min(innerWidth-W-6,x));let y=r.bottom+4;if(y+H>innerHeight-6)y=Math.max(6,r.top-H-4);
   g.style.left=x+'px';g.style.top=y+'px';}
 const rb=(id,label,thumbTex,attrs='')=>`<button class="rbtn" ${attrs} data-tt-text="${esc(label)}" title="${esc(label)}">${thumbTex!=null?`<canvas data-th="${esc(thumbTex)}"></canvas>`:''}<span>${esc(label)}</span>${attrs.includes('data-gal')||attrs.includes('data-sym')||attrs.includes('data-laws')?`<span class="dd">${ic('chev',12)}</span>`:''}</button>`;
 const cb=(id,big=true)=>`<button class="rbtn${big?'':' sm'}" data-c="${id}" title="${esc(t(id))}${CMD[id].sc?` (${CMD[id].sc})`:''}">${ic(CMD[id].ic,big?22:16)}<span>${esc(t(id))}</span></button>`;
 function renderRibbon(){$('#rtabs').innerHTML=RIBBON.map(r=>`<button data-r="${r.id}" class="${r.id===ui.rtab?'on':''}" role="tab">${lang==='ar'?r.ar:r.en}</button>`).join('');
   $$('#rtabs [data-r]').forEach(b=>b.onclick=()=>{ui.rtab=b.dataset.r;saveUi();renderRibbon();});
   const R=RIBBON.find(r=>r.id===ui.rtab)||RIBBON[0];let h='';
-  const grp=(label,body)=>`<div class="rgroup"><div class="gbody">${body}</div><div class="glabel">${esc(label)}</div></div>`;
+  let gi=0;const grp=(label,body)=>`<div class="rgroup" data-gi="${gi++}" role="group" aria-label="${esc(label)}"><div class="gbody">${body}</div><div class="glabel">${esc(label)}</div></div>`;
   if(R.id==='home'){
     h+=grp(t('clipboardG'),`${cb('copyImg')}<div class="rcol">${cb('copyTex',false)}${cb('copyMathML',false)}${cb('paste',false)}</div>`);
     h+=grp(t('historyG'),`${cb('undo')}${cb('redo')}`);
@@ -159,7 +217,7 @@ function renderRibbon(){$('#rtabs').innerHTML=RIBBON.map(r=>`<button data-r="${r
     h+=grp(t('formulas'),rb('laws',t('formulas'),eq.rtl?'م = \\pi نق^{٢}':'A = \\pi r^{2}','data-laws="1"'));}
   else if(R.id==='export'){h+=grp(t('imageG'),`${cb('exPng')}${cb('exJpg')}${cb('exSvg')}${cb('copyImg')}`);h+=grp(t('wordG'),`${cb('exDocx')}${cb('copyMathML')}`);
     h+=grp(t('dataG'),`${cb('exTex')}${cb('exMathML')}${cb('exHtml')}${cb('exJson')}`);}
-  $('#rpanel').innerHTML=h;
+  closeMore();morePop('hmRibPop','r').replaceChildren();$('#rpanel').innerHTML=h;// groups parked in «المزيد» belong to the old panel
   $$('#rpanel canvas[data-th]').forEach(c=>{const r=c.dataset.rtl!=null?c.dataset.rtl==='1':eq.rtl;thumb(c,c.dataset.th,r,{fs:c.dataset.sm?15:21,maxW:c.dataset.sm?64:92,maxH:c.dataset.sm?24:44,minW:c.dataset.sm?34:50,minH:c.dataset.sm?24:36,dig:r?eq.dig:'w',bg:'',color:getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#111',ph:true,pad:3});});
   $$('#rpanel [data-c]').forEach(b=>b.onclick=()=>run(b.dataset.c));
   if(R.id==='doc'){$$('#rpanel button').forEach(b=>b.addEventListener('pointerdown',e=>e.preventDefault()));
@@ -171,7 +229,8 @@ function renderRibbon(){$('#rtabs').innerHTML=RIBBON.map(r=>`<button data-r="${r
   $$('#rpanel [data-gal]').forEach(b=>b.onclick=()=>{const k=b.dataset.gal,g=RIBBON.find(r=>r.groups&&r.groups.some(x=>x[0]===k)).groups.find(x=>x[0]===k);openGallery(b,lang==='ar'?g[1]:g[2],galItems(k),k==='matrix'?`<button class="btn sm" data-c="customMatrix">${t('customMatrix')}</button>`:'');});
   $$('#rpanel [data-q]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.q.split(':'),it=GAL[k][+i];insertTex(it[0],null,lang==='ar'?it[1]:it[2]);});
   $$('#rpanel [data-sym]').forEach(b=>b.onclick=()=>openGallery(b,b.textContent.trim(),symItems(b.dataset.sym)));
-  $$('#rpanel [data-laws]').forEach(b=>b.onclick=()=>openGallery(b,t('formulas'),lawItems()));}
+  $$('#rpanel [data-laws]').forEach(b=>b.onclick=()=>openGallery(b,t('formulas'),lawItems()));
+  fitRibbon();}
 
 /* ---------- on-screen keyboard ---------- */
 let kbEditFav=false;
@@ -607,6 +666,8 @@ $('#fileFont').onchange=async e=>{const files=[...e.target.files];e.target.value
     catch(x){toast(t('tFail')+': '+f.name);}}
   if(added.length){ed.draw();renderKb();toast(t('fontAdded')+': '+added.join('، '),5000);settingsDialog();}};
 document.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;if(e.key==='F11'){e.preventDefault();toggleFull();return;}if(!mod)return;const k=e.key.toLowerCase();
+  if(e.code==='Period'&&!e.shiftKey&&!e.altKey){e.preventDefault();const b=$('#hmRibMore');// Ctrl/⌘+. : open «المزيد» of the toolbar (layout-independent key code, also on Arabic keyboards)
+    if(b&&b.offsetParent){if(moreOpen)closeMore(true);else openMore(b,$('#hmRibPop'),true);}else{const f=$('#rpanel button');f&&f.focus();}return;}
   if(k==='s'){e.preventDefault();exportProject();}else if(k==='f'&&ui.view==='doc'){e.preventDefault();findDialog();}else if(k==='p'&&ui.view==='doc'){e.preventDefault();docPrint();}else if(k==='='||k==='+'){e.preventDefault();setZoom(ui.zoom+.1);}else if(k==='-'){e.preventDefault();setZoom(ui.zoom-.1);}else if(k==='0'){e.preventDefault();setZoom(1);}
   else if(document.activeElement===document.body&&ui.view==='ws'&&(k==='z'||k==='y')){e.preventDefault();k==='z'?W.wsUndo():W.wsRedo();}});
 const ro=new ResizeObserver(()=>{clearTimeout(ro.t);ro.t=setTimeout(()=>{ed.draw();if(ui.view==='ws')W.renderPages();if(ui.view==='geo')GEO.draw();if(ui.view==='plot')PL.draw();if(ui.view==='solid')SO.draw();if(ui.view==='stats')SL.draw();if(ui.view==='exam')SX.schedulePreview();},100);});ro.observe($('#sheet'));ro.observe($('#center'));

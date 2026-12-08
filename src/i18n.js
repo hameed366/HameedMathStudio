@@ -41,6 +41,7 @@ const D={
  aboutBody:['استوديو رياضيات عربي وإنجليزي يعمل في المتصفح: محرر معادلات بصري، ورقة عمل واختبارات بعدة نماذج، وتصدير إلى Word وPDF والصور. هذه المرحلة الأولى من المشروع.','An Arabic and English math studio in the browser: a visual equation editor, worksheets and multi-version tests, and export to Word, PDF and images. This is phase one of the project.'],
  contact:['تواصل','Contact'],copyMail:['نسخ البريد','Copy email'],tMail:['نُسخ البريد','Email copied'],
  symbols:['الرموز','Symbols'],formulas:['القوانين','Formulas'],moreSymbols:['كل الرموز','All symbols'],customMatrix:['حجم مخصص…','Custom size…'],
+ more:['المزيد','More'],moreOf:['أدوات أخرى','More tools'],
  clipboardG:['الحافظة','Clipboard'],historyG:['السجل','History'],dirG:['الاتجاه','Direction'],digG:['الأرقام','Digits'],wsG:['ورقة العمل','Worksheet'],libG:['المكتبة','Library'],
  imageG:['صورة','Image'],dataG:['بيانات','Data'],wordG:['Word','Word'],optsG:['الإعدادات','Options'],
  onlineOnly:['يحتاج اتصالاً بالإنترنت للمرة الأولى','Needs internet the first time'],installApp:['تثبيت التطبيق','Install app'],
