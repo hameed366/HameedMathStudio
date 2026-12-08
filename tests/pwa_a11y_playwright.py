@@ -108,6 +108,22 @@ async def axe(b):
                 await ctx.close()
 
 
+async def paste(b):
+    """B-52: pasting into the equation editor still inserts the text; an empty paste is not cancelled (Lighthouse paste check)."""
+    ctx = await b.new_context(viewport={'width': 1440, 'height': 900})
+    pg = await ctx.new_page()
+    await ctx.route('https://fonts.**/**', lambda r: r.abort())
+    await pg.goto(URL); await pg.wait_for_selector('#rpanel button')
+    await pg.click('#clearBtn'); await pg.click('#sheet')
+    real = await pg.evaluate("""()=>{const d=new DataTransfer();d.setData('text/plain','x+1');const e=new ClipboardEvent('paste',{clipboardData:d,cancelable:true,bubbles:true});
+        document.querySelector('#kb').dispatchEvent(e);return {prevented:e.defaultPrevented, fx:window.__hms.eq().fx}}""")
+    ok('paste: text pasted into the equation editor is inserted (B-52)', real['prevented'] and 'x+1' in real['fx'].replace(' ', ''), real)
+    empty = await pg.evaluate("""()=>[...document.querySelectorAll('input,textarea,[contenteditable=true]')].filter(el=>{const e=new ClipboardEvent('paste',{cancelable:true,bubbles:true});
+        el.dispatchEvent(e);return e.defaultPrevented}).map(el=>el.id||el.className||el.tagName)""")
+    ok('paste: no field cancels an empty paste (Lighthouse paste-preventing-inputs)', not empty, empty)
+    await ctx.close()
+
+
 async def main():
     if not os.path.exists(os.path.join(ROOT, 'dist', 'index.html')):
         print('dist/ missing: run npm run build first'); sys.exit(2)
@@ -118,6 +134,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch(**({'executable_path': CHROME} if CHROME else {}))
             await pwa(b)
+            await paste(b)
             await axe(b)
             await b.close()
     finally:

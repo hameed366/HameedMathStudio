@@ -113,8 +113,9 @@ export function createEditor(env){
       if(done){e.preventDefault();blink=true;}});
     kb.addEventListener('copy',e=>{const r=selRange();e.clipboardData.setData('text/plain',r?val().slice(r[0],r[1]):val());e.preventDefault();});
     kb.addEventListener('cut',e=>{const r=selRange();if(!r)return;e.clipboardData.setData('text/plain',val().slice(r[0],r[1]));e.preventDefault();backspace();});
-    kb.addEventListener('paste',e=>{e.preventDefault();const f=[...(e.clipboardData.files||[])].find(f=>/image\/png|image\/svg/.test(f.type));if(f)return env.onPasteImage&&env.onPasteImage(f);
-      let tx=e.clipboardData.getData('text/plain');if(!tx)return;tx=tx.trim();if(tx.startsWith('<math')||tx.startsWith('<m:math'))return env.onPasteMathML&&env.onPasteMathML(tx);
+    // B-52: an empty paste (nothing on the clipboard) is not cancelled; any real content is inserted by the editor itself
+    kb.addEventListener('paste',e=>{const cd=e.clipboardData;if(!cd||!cd.types||!cd.types.length)return;e.preventDefault();const f=[...(cd.files||[])].find(f=>/image\/png|image\/svg/.test(f.type));if(f)return env.onPasteImage&&env.onPasteImage(f);
+      let tx=cd.getData('text/plain');if(!tx)return;tx=tx.trim();if(tx.startsWith('<math')||tx.startsWith('<m:math'))return env.onPasteMathML&&env.onPasteMathML(tx);
       tx=tx.replace(/^\$+|\$+$/g,'');if(/[\\{}^_]/.test(tx))insert(tx.replace(/\r?\n/g,' '));else for(const ch of tx)typed(ch);resetKb();});
     sh.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('button'))return;e.preventDefault();const r=env.canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
       kb.focus({preventScroll:true});if(!val()){draw();return;}const q=nearest(px,py),s=S();if(q){if(e.shiftKey){if(s.A==null)s.A=s.C;s.C=q.p;}else{s.C=q.p;s.A=null;}}blink=true;draw();});

@@ -13,7 +13,8 @@ export function initRich(el,value,{rtl,multi=false,onInput}={}){el.contentEditab
   const keep=()=>{const s=getSelection();if(s.rangeCount&&el.contains(s.getRangeAt(0).startContainer))saved=s.getRangeAt(0).cloneRange();};
   el.addEventListener('keyup',keep);el.addEventListener('mouseup',keep);el.addEventListener('input',()=>{keep();onInput&&onInput();});el.addEventListener('blur',keep);
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!multi){e.preventDefault();}});
-  el.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData.getData('text/plain')||'').replace(/\r/g,'');insertNodes(multi?t:t.replace(/\n/g,' '));});
+  // B-52: an empty paste is not cancelled; real content is always inserted as plain text
+  el.addEventListener('paste',e=>{const cd=e.clipboardData;if(!cd||!cd.types||!cd.types.length)return;e.preventDefault();const t=(cd.getData('text/plain')||'').replace(/\r/g,'');insertNodes(multi?t:t.replace(/\n/g,' '));});
   // tapping an equation opens it for editing
   el.addEventListener('click',e=>{const m=e.target.closest('.mq');if(!m||!el.contains(m))return;e.preventDefault();openEqPopup(m.dataset.tex,v=>{if(v)m.replaceWith(chip(v,rtl));else m.remove();onInput&&onInput();},{rtl});});
   function insertNodes(content){el.focus();const s=getSelection();let r=saved&&el.contains(saved.startContainer)?saved:null;if(!r){r=document.createRange();r.selectNodeContents(el);r.collapse(false);}
