@@ -19,7 +19,7 @@
     "test:statneg": "python3 tests/statneg_playwright.py",
     "test:toolbar": "python3 tests/toolbar_playwright.py",
   "test:pwa": "python3 tests/pwa_a11y_playwright.py",
-    "check": "npm run lint && npm test && npm run build:single && npm run test:e2e && npm run test:edge"
+    "check": "npm run lint && npm test && npm run build:single && npm run test:e2e && npm run test:edge && npm run test:statneg && npm run test:toolbar"
   },
   "keywords": [],
   "author": "",
