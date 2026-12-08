@@ -16,6 +16,11 @@ for path in args:
     if d.get("runtimeError"):
         print(f"{path}: runtime error {d['runtimeError'].get('code')}: BLOCKED"); bad += 1; continue
     scores = {k: v.get("score") for k, v in d["categories"].items()}
+    for k, cat in d["categories"].items():
+        for ref in cat.get("auditRefs", []):
+            au = d["audits"].get(ref["id"], {})
+            if ref.get("weight", 0) > 0 and au.get("score") is not None and au["score"] < 1:
+                print(f"  {k}: {ref['id']} score {au['score']}: {au.get('title')} {au.get('displayValue', '')}")
     for k, m in mins.items():
         s = scores.get(k)
         ok = s is not None and s >= m
