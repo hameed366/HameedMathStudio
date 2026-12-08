@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHROME = os.environ.get('CHROME') or ('/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
 AXE = os.environ.get('AXE_JS') or os.path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js')
 PORT = int(os.environ.get('HMS_PORT', '4179'))
-URL = f'http://localhost:{PORT}/'
+URL = f'http://127.0.0.1:{PORT}/'
 results = []
 
 
@@ -111,7 +111,7 @@ async def axe(b):
 async def main():
     if not os.path.exists(os.path.join(ROOT, 'dist', 'index.html')):
         print('dist/ missing: run npm run build first'); sys.exit(2)
-    srv = subprocess.Popen(['npx', 'vite', 'preview', '--port', str(PORT), '--strictPort'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    srv = subprocess.Popen(['npx', 'vite', 'preview', '--host', '127.0.0.1', '--port', str(PORT), '--strictPort'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         if not wait_port(PORT):
             print('BLOCKED vite preview did not start'); sys.exit(2)
