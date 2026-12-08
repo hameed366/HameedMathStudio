@@ -55,6 +55,18 @@ jobs:
         run: python tests/edge_playwright.py
       - name: Adaptive toolbar (phone, iPad, Split View, keyboard, caret)
         run: python tests/toolbar_playwright.py
+      - name: PWA offline + axe-core accessibility (Arabic/English, light/dark, phone/desktop)
+        run: |
+          npm i --no-save axe-core@4
+          python tests/pwa_a11y_playwright.py
+      - name: Lighthouse (accessibility, best practices; performance reported)
+        run: |
+          npm i --no-save lighthouse@13
+          npx vite preview --port 4180 --strictPort > /dev/null 2>&1 &
+          sleep 3
+          npx lighthouse http://localhost:4180/ --quiet --chrome-flags="--headless=new --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices --output=json --output-path=tests/out/lighthouse.json
+          python tests/lh_assert.py tests/out/lighthouse.json --min accessibility=0.9,best-practices=0.9,performance=0
       - name: Click-through of every control
         run: python tests/crawl_playwright.py
         env:

@@ -676,5 +676,5 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{ed.draw()
 loadUserFonts().then(()=>{ed.draw();renderKb();});
 if(!projectId)saveProjectNow();
 // offline support where the page is served on its own (GitHub Pages), not inside a sandboxed viewer
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(typeof __HMS_VERSION__!=='undefined'?__HMS_VERSION__:'dev')).catch(()=>{});}catch(e){}}
 window.__hms={ed,eq:()=>eq,W,D,GEO,PL,SO,SL,SX,run,setView,_audit:{GAL,KEYS,thumb,SYM_TABS}};

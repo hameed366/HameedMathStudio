@@ -17,6 +17,7 @@
     "test:crawl": "python3 tests/crawl_playwright.py",
     "test:edge": "python3 tests/edge_playwright.py",
     "test:toolbar": "python3 tests/toolbar_playwright.py",
+  "test:pwa": "python3 tests/pwa_a11y_playwright.py",
     "check": "npm run lint && npm test && npm run build:single && npm run test:e2e && npm run test:edge"
   },
   "keywords": [],
