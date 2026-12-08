@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Distinctive Frontend"
+  short_description: "Designs distinctive, non-generic interfaces with their own visual personality for each product"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

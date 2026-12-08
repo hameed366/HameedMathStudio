@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-hm-personality="manuscript" data-hm-domain="education">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>معرض الشخصيات البصرية — Hameed Design System v2.3</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../themes.css">
+<link rel="stylesheet" href="../components.css">
+<style>
+  body { margin: 0; }
+  .g-head { display: flex; flex-wrap: wrap; gap: var(--hm-space-4); align-items: end; padding: var(--hm-space-4); border-block-end: 1px solid var(--hm-border); background: var(--hm-surface-raised); }
+  .g-head h1 { font-size: var(--hm-size-lg); margin: 0; flex: 1 1 14rem; }
+  .g-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hm-space-6); padding: var(--hm-space-5) var(--hm-space-4); max-inline-size: 72rem; margin-inline: auto; }
+  .g-cols { display: grid; gap: var(--hm-space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+  .g-section h2 { font-size: var(--hm-size-md); color: var(--hm-text-muted); font-weight: var(--hm-weight-medium); margin-block-end: var(--hm-space-3); }
+  .g-concept { font-size: var(--hm-size-sm); color: var(--hm-text-muted); max-inline-size: 60ch; }
+  .g-row { display: flex; flex-wrap: wrap; gap: var(--hm-space-2); align-items: center; }
+</style>
+</head>
+<body class="hm-root hm-safe">
+<header class="g-head">
+  <h1>معرض الشخصيات البصرية <span lang="en">Personality gallery</span></h1>
+  <label class="hm-field">الشخصية <span lang="en">Personality</span>
+      <select id="hmGalPersonality">
+        <option value="core">محايد — Core neutral</option>
+        <option value="manuscript">مخطوطة — Manuscript</option>
+        <option value="chalk">سبورة — Chalk & Slate</option>
+        <option value="zellige">زليج — Geometric Tiles</option>
+        <option value="blueprint">مخطط هندسي — Blueprint</option>
+        <option value="exam-paper">ورقة اختبار — Exam Paper</option>
+        <option value="abacus">معداد — Abacus</option>
+        <option value="observatory">مرصد — Observatory</option>
+        <option value="ledger">دفتر حسابات — Ledger</option>
+        <option value="notebook">دفتر ملاحظات — Notebook</option>
+        <option value="arcade">ساحة لعب — Arcade</option>
+      </select></label>
+  <label class="hm-field">المجال <span lang="en">Domain</span>
+      <select id="hmGalDomain">
+        <option value="education">تعليم — Education</option>
+        <option value="math">رياضيات — Math tools</option>
+        <option value="admin">إدارة — Admin</option>
+        <option value="games">ألعاب — Learning games</option>
+        <option value="notes">ملاحظات — Notes</option>
+      </select></label>
+  <label class="g-row">داكن <span lang="en">Dark</span> <input type="checkbox" class="hm-switch" id="hmGalDark"></label>
+</header>
+<main class="g-main">
+  <p class="g-concept" id="hmGalConcept" aria-live="polite"></p>
+
+  <div class="g-cols">
+    <section class="g-section" aria-labelledby="s-edu">
+      <h2 id="s-edu">تعليم: تمرين مع تغذية راجعة</h2>
+      <ol class="hm-stepper" aria-label="خطوات الدرس"><li>اقرأ</li><li aria-current="step">حلّ</li><li>تحقّق</li></ol>
+      <div class="hm-exercise">
+        <span class="hm-exercise__num">١</span>
+        <div>أوجد قيمة <math dir="rtl"><mi>س</mi></math> إذا كان
+          <math dir="rtl"><mn>٢</mn><mi>س</mi><mo>+</mo><mn>٣</mn><mo>=</mo><mn>١١</mn></math>
+          <div class="hm-field"><label for="hmGalAns">الإجابة</label><input id="hmGalAns" inputmode="numeric" value="٤"></div>
+        </div>
+      </div>
+      <p class="hm-feedback hm-feedback--success" role="status">✓ صحيح: ٢س = ٨ إذن س = ٤</p>
+      <p class="hm-hint">تلميح: اطرح ٣ من الطرفين أولًا.</p>
+      <div class="hm-progress" role="progressbar" aria-label="التقدم" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="--hm-value:60%"><span></span></div>
+    </section>
+
+    <section class="g-section" aria-labelledby="s-math">
+      <h2 id="s-math">رياضيات: شريط أدوات ولوحة مفاتيح</h2>
+      <div class="hm-toolbar" role="toolbar" aria-label="أدوات المعادلة">
+        <button class="hm-icon-button" aria-label="كسر — Fraction" title="كسر — Fraction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="8" y="3" width="8" height="6"/><path d="M5 12h14"/><rect x="8" y="15" width="8" height="6"/></svg></button>
+        <button class="hm-icon-button" aria-label="جذر — Root" title="جذر — Root"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 13l3-1 3 8 5-16h7"/></svg></button>
+        <button class="hm-icon-button" aria-pressed="true" aria-label="أُس — Power" title="أُس — Power"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="9" width="10" height="12"/><rect x="15" y="3" width="6" height="6"/></svg></button>
+        <span class="hm-toolbar__sep" aria-hidden="true"></span>
+        <button class="hm-icon-button" aria-haspopup="menu" aria-label="المزيد — More" title="المزيد — More (Ctrl/⌘+.)">المزيد</button>
+      </div>
+      <p class="hm-math-block"><math display="block" dir="rtl"><mfrac><mn>٣</mn><mn>٤</mn></mfrac><mo>+</mo><msqrt><mn>١٦</mn></msqrt><mo>=</mo><mn>٤٫٧٥</mn></math></p>
+      <div class="hm-keypad" aria-label="لوحة الأرقام">
+        <button>٧</button><button>٨</button><button>٩</button><button class="hm-keypad__op" aria-label="قسمة">÷</button>
+        <button>٤</button><button>٥</button><button>٦</button><button class="hm-keypad__op" aria-label="ضرب">×</button>
+        <button>١</button><button>٢</button><button>٣</button><button class="hm-keypad__op" aria-label="طرح">−</button>
+      </div>
+    </section>
+
+    <section class="g-section" aria-labelledby="s-admin">
+      <h2 id="s-admin">إدارة: جدول بأرقام محاذاة</h2>
+      <div class="g-row">
+        <div class="hm-stat"><span class="hm-stat__value">١٢٨</span><span class="hm-stat__label">طالبًا</span></div>
+        <div class="hm-stat"><span class="hm-stat__value">٨٧٪</span><span class="hm-stat__label">نسبة الإنجاز</span></div>
+      </div>
+      <div class="hm-filterbar"><span class="hm-chip">الصف العاشر</span><span class="hm-chip">الفصل الأول</span></div>
+      <table class="hm-table">
+        <thead><tr><th scope="col" aria-sort="descending">الطالب</th><th scope="col">الدرجة</th><th scope="col">الحالة</th></tr></thead>
+        <tbody>
+          <tr><td>مريم</td><td class="hm-num">٩٤</td><td><span class="hm-badge hm-badge--success">ناجح</span></td></tr>
+          <tr><td>عبدالله</td><td class="hm-num">٤٨</td><td><span class="hm-badge hm-badge--danger">يحتاج دعمًا</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="g-section" aria-labelledby="s-game">
+      <h2 id="s-game">ألعاب: نقاط ومستوى</h2>
+      <div class="g-row"><span class="hm-score" aria-label="النقاط ٢٤٠">★ ٢٤٠</span><span class="hm-badge">المستوى ٣</span></div>
+      <div class="hm-segmented" role="group" aria-label="الصعوبة">
+        <button aria-pressed="false">سهل</button><button aria-pressed="true">متوسط</button><button aria-pressed="false">صعب</button>
+      </div>
+      <p><button class="hm-button">ابدأ الجولة</button> <button class="hm-button hm-button--quiet">إيقاف مؤقت</button></p>
+    </section>
+
+    <section class="g-section" aria-labelledby="s-notes">
+      <h2 id="s-notes">ملاحظات: قائمة مع حالة الحفظ</h2>
+      <div class="hm-tabs" role="tablist" aria-label="الدفاتر"><button role="tab" aria-selected="true">الهندسة</button><button role="tab" aria-selected="false">الجبر</button></div>
+      <article class="hm-note"><span class="hm-note__title">خواص المثلث المتطابق الضلعين</span><span>زاويتا القاعدة <mark>متطابقتان</mark>.</span><span class="hm-note__meta">حُفظ تلقائيًا قبل دقيقة</span></article>
+      <div class="hm-empty"><strong>لا توجد ملاحظات أخرى</strong><span>اكتب ملاحظتك الأولى في دفتر الجبر.</span></div>
+    </section>
+  </div>
+</main>
+<script>
+  const root = document.documentElement;
+  const DATA = {"core": "Quiet neutral base for prototypes before a personality is chosen — none; content first", "manuscript": "A scholar's notebook: ivory paper, navy ink, gold rules and margin notes — inline-start margin column with hints written like annotations", "chalk": "Classroom board in dark mode; one problem per screen — hand-drawn-feel underline under the active step", "zellige": "Islamic geometric patterns as structure, not decoration — 8-point star grid that aligns content", "blueprint": "Engineering drawing for geometry tools — dimension lines with measurements on figures", "exam-paper": "Calm printed test sheet — numbered exercise column + answer lines", "abacus": "Tactile counting for early grades — bead and counter manipulatives", "observatory": "Astronomy-inspired for advanced and olympiad students — constellation-style concept map", "ledger": "Precise tables for statistics, finance math and admin — ruled tables, tabular numerals, sticky headers", "notebook": "Paper notebook with a highlighter for notes apps — highlighter marks on selected text, dotted grid", "arcade": "Bold, playful learning games with clear scoring — score ribbon and level badges"};
+  const sel = document.getElementById('hmGalPersonality'), dom = document.getElementById('hmGalDomain'), dark = document.getElementById('hmGalDark');
+  const q = new URLSearchParams(location.search);
+  if (q.get('p')) sel.value = q.get('p');
+  if (q.get('d')) dom.value = q.get('d');
+  if (q.get('dark') === '1') dark.checked = true;
+  function apply() {
+    root.dataset.hmPersonality = sel.value; root.dataset.hmDomain = dom.value;
+    if (dark.checked) root.dataset.theme = 'dark'; else root.dataset.theme = 'light';
+    document.getElementById('hmGalConcept').textContent = DATA[sel.value] || '';
+  }
+  [sel, dom, dark].forEach(el => el.addEventListener('change', apply));
+  apply();
+</script>
+</body>
+</html>

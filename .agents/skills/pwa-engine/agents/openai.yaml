@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: PWA Engine"
+  short_description: "Builds and verifies installable, offline-capable progressive web apps: manifest, icons, service worker caching and safe "
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

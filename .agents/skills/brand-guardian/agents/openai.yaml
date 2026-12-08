@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Brand Guardian"
+  short_description: "Applies the Hameed Math design system (tokens, colours, type, components) and checks contrast and token use"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

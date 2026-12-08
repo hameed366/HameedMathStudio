@@ -1,0 +1,18 @@
+/* Hameed Math print stylesheet for worksheets (A4, RTL-safe). Use with tokens.css. */
+@page { size: A4; margin: 15mm 18mm 18mm; }
+html { font-family: var(--hm-font-arabic); color: #000; background: #fff; }
+body { margin: 0; padding-block-end: 12mm; font-size: 12.5pt; line-height: 1.8; }
+.ws-header { display: flex; flex-wrap: wrap; gap: 3mm 8mm; justify-content: space-between; align-items: baseline; border-block-end: 2pt solid #101D32; padding-block-end: 3mm; margin-block-end: 6mm; }
+.ws-header h1 { font-size: 18pt; margin: 0; }
+.ws-fields { display: flex; gap: 8mm; font-size: 11pt; }
+.ws-fields span { border-block-end: 0.6pt solid #000; min-inline-size: 35mm; display: inline-block; }
+.ws-exercise { display: grid; grid-template-columns: 9mm 1fr; gap: 2mm 4mm; break-inside: avoid; margin-block-end: 6mm; }
+.ws-num { font-weight: 700; }
+.ws-exercise p { margin: 0; }
+.ws-lines { grid-column: 2; }
+.ws-lines i { display: block; block-size: 9mm; border-block-end: 0.5pt solid #777; }
+.ws-box { display: inline-block; inline-size: 14mm; block-size: 12mm; border: 0.8pt solid #000; vertical-align: middle; }
+math, .hm-math { direction: ltr; unicode-bidi: isolate; font-family: var(--hm-font-math); }
+h2 { break-after: avoid; font-size: 14pt; border-inline-start: 3pt solid #C6A15B; padding-inline-start: 3mm; }
+.ws-key { break-before: page; }
+.ws-footer { position: fixed; inset-block-end: 0; inset-inline: 0; font-size: 9pt; color: #555; display: flex; justify-content: space-between; }

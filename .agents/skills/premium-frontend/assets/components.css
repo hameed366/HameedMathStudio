@@ -1,0 +1,154 @@
+/* Hameed Math Design System v2.3 — components.
+   Requires tokens.css; add themes.css and data-hm-personality / data-hm-domain on <html> for a product's own face.
+   Logical properties only (RTL-safe). Every interactive part keeps a 44px box on touch screens. */
+
+.hm-root {
+  font-family: var(--hm-font-arabic);
+  font-size: var(--hm-size-md);
+  line-height: var(--hm-lh-body);
+  color: var(--hm-text);
+  background: var(--hm-surface);
+  -webkit-text-size-adjust: 100%;
+}
+.hm-root :where(h1, h2, h3) { line-height: var(--hm-lh-tight); margin-block: 0 var(--hm-space-4); }
+.hm-root :where(p) { margin-block: 0 var(--hm-space-4); max-inline-size: 68ch; }
+.hm-root [lang="en"] { font-family: var(--hm-font-latin); }
+
+/* Math: always an isolated run. LTR by default; <math dir="rtl"> (Kuwaiti Arabic curriculum) keeps RTL.
+   An author rule giving every math element direction ltr would override the dir attribute, so RTL math is excluded explicitly. */
+.hm-math, math:not([dir="rtl"]) { direction: ltr; }
+math[dir="rtl"] { direction: rtl; }
+.hm-math, math {
+  unicode-bidi: isolate;
+  font-family: var(--hm-font-math);
+  line-height: var(--hm-lh-math);
+}
+.hm-math-block { display: block; text-align: center; margin-block: var(--hm-space-4); overflow-x: auto; }
+
+/* Buttons */
+.hm-button {
+  font: inherit; font-weight: var(--hm-weight-medium);
+  min-block-size: var(--hm-touch-target); min-inline-size: var(--hm-touch-target);
+  padding-block: var(--hm-space-3); padding-inline: var(--hm-space-5);
+  border: 1px solid transparent; border-radius: var(--hm-radius-md);
+  background: var(--hm-brand); color: var(--hm-text-inverse);
+  cursor: pointer;
+  transition: background-color var(--hm-motion-fast) var(--hm-easing), transform var(--hm-motion-fast) var(--hm-easing);
+}
+@media (hover: hover) { .hm-button:hover { background: var(--hm-interactive-hover); } }
+.hm-button:active { transform: translateY(1px); }
+.hm-button--quiet { background: transparent; color: var(--hm-interactive); border-color: var(--hm-border-strong); }
+.hm-button:disabled { opacity: .55; cursor: not-allowed; }
+:where(.hm-root) :focus-visible { outline: 3px solid var(--hm-focus); outline-offset: 3px; }
+
+/* Form field */
+.hm-field { display: grid; gap: var(--hm-space-2); }
+.hm-field input, .hm-field select, .hm-field textarea {
+  font: inherit; min-block-size: var(--hm-touch-target);
+  padding-inline: var(--hm-space-3); border: 1px solid var(--hm-border-strong);
+  border-radius: var(--hm-radius-sm); background: var(--hm-surface-raised); color: var(--hm-text);
+  inline-size: 100%; min-inline-size: 0; box-sizing: border-box;
+}
+/* Latin UI: numbers LTR so "-3" keeps its sign on the left. Kuwaiti Arabic UI keeps RTL (sign on the right, ٣−). */
+.hm-field input[inputmode="decimal"]:not(:lang(ar)), .hm-field input[inputmode="numeric"]:not(:lang(ar)) { direction: ltr; text-align: end; }
+
+/* Panels — use sparingly; prefer rules and whitespace to stacks of cards. */
+.hm-panel { background: var(--hm-surface-raised); border: 1px solid var(--hm-border); border-radius: var(--hm-radius-md); padding: var(--hm-space-5); }
+.hm-rule { border: 0; border-block-start: 1px solid var(--hm-border); margin-block: var(--hm-space-6); }
+
+/* Exercise (the signature educational unit) */
+.hm-exercise { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--hm-space-2) var(--hm-space-4); align-items: baseline; padding-block: var(--hm-space-4); border-block-end: 1px dashed var(--hm-border); }
+.hm-exercise__num { font-weight: var(--hm-weight-bold); color: var(--hm-text-accent); font-variant-numeric: tabular-nums; }
+.hm-answer-line { display: inline-block; min-inline-size: 6ch; border-block-end: 1.5px solid var(--hm-text-muted); }
+
+/* Feedback states */
+.hm-feedback { padding: var(--hm-space-3) var(--hm-space-4); border-radius: var(--hm-radius-sm); border-inline-start: 4px solid currentColor; }
+.hm-feedback--success { color: var(--hm-success); background: var(--hm-success-surface); }
+.hm-feedback--danger { color: var(--hm-danger); background: var(--hm-danger-surface); }
+
+/* Tables (numeric columns stay LTR-aligned) */
+.hm-table { border-collapse: collapse; inline-size: 100%; }
+.hm-table th, .hm-table td { padding: var(--hm-space-2) var(--hm-space-3); border-block-end: 1px solid var(--hm-border); text-align: start; }
+.hm-table td.hm-num { direction: ltr; text-align: end; font-variant-numeric: tabular-nums; }
+
+/* Safe areas for iPhone/iPad (requires viewport-fit=cover) */
+.hm-safe { padding-inline: max(var(--hm-space-4), env(safe-area-inset-left), env(safe-area-inset-right)); padding-block-end: max(var(--hm-space-4), env(safe-area-inset-bottom)); }
+
+/* ===== v2.3 components ===== */
+/* Adaptive toolbar: items keep their size; overflow moves the SAME nodes into «المزيد» (see adaptive-toolbar.md). */
+.hm-toolbar { display: flex; align-items: center; gap: var(--hm-space-1); flex-wrap: nowrap; overflow: hidden; padding: var(--hm-space-1); background: var(--hm-surface-raised); border-block-end: 1px solid var(--hm-border); }
+.hm-toolbar > * { flex: none; }
+.hm-toolbar__sep { inline-size: 1px; align-self: stretch; background: var(--hm-border); margin-inline: var(--hm-space-1); }
+.hm-icon-button { display: inline-grid; place-items: center; min-inline-size: var(--hm-control); min-block-size: var(--hm-control); padding: 0 var(--hm-space-2); border: 1px solid transparent; border-radius: var(--hm-radius-sm); background: transparent; color: var(--hm-text); font: inherit; cursor: pointer; }
+.hm-icon-button svg { inline-size: var(--hm-icon-md); block-size: var(--hm-icon-md); stroke-width: var(--hm-icon-stroke); }
+.hm-icon-button[aria-pressed="true"] { background: var(--hm-surface-sunken); border-color: var(--hm-border-strong); }
+@media (hover: hover) { .hm-icon-button:hover { background: var(--hm-surface-sunken); } }
+.hm-popover { position: absolute; z-index: 20; min-inline-size: 12rem; max-inline-size: min(22rem, calc(100vw - 2 * var(--hm-space-4))); padding: var(--hm-space-2); background: var(--hm-surface-raised); color: var(--hm-text); border: 1px solid var(--hm-border); border-radius: var(--hm-radius-md); box-shadow: var(--hm-elevation-overlay); }
+
+/* Segmented control and tabs */
+.hm-segmented { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--hm-border-strong); border-radius: var(--hm-radius-md); background: var(--hm-surface-raised); }
+.hm-segmented > button { font: inherit; min-block-size: var(--hm-control); padding-inline: var(--hm-space-3); border: 0; border-radius: calc(var(--hm-radius-md) - 2px); background: transparent; color: var(--hm-text); cursor: pointer; }
+.hm-segmented > [aria-pressed="true"], .hm-segmented > [aria-selected="true"] { background: var(--hm-brand); color: var(--hm-text-inverse); }
+.hm-tabs { display: flex; gap: var(--hm-space-4); border-block-end: 1px solid var(--hm-border); overflow-x: auto; }
+.hm-tabs > [role="tab"] { font: inherit; min-block-size: var(--hm-control); padding-inline: var(--hm-space-1); border: 0; border-block-end: 3px solid transparent; background: none; color: var(--hm-text-muted); cursor: pointer; }
+.hm-tabs > [aria-selected="true"] { color: var(--hm-text); border-block-end-color: var(--hm-interactive); font-weight: var(--hm-weight-medium); }
+
+/* Chips, badges, switch */
+.hm-chip { display: inline-flex; align-items: center; gap: var(--hm-space-1); min-block-size: 32px; padding-inline: var(--hm-space-3); border: 1px solid var(--hm-border-strong); border-radius: var(--hm-radius-pill); background: var(--hm-surface-raised); color: var(--hm-text); font-size: var(--hm-size-sm); }
+@media (pointer: coarse) { .hm-chip { min-block-size: 44px; } }
+.hm-badge { display: inline-block; padding: 0 var(--hm-space-2); border-radius: var(--hm-radius-sm); background: var(--hm-surface-sunken); color: var(--hm-text); font-size: var(--hm-size-xs); font-weight: var(--hm-weight-medium); font-variant-numeric: tabular-nums; }
+.hm-badge--success { background: var(--hm-success-surface); color: var(--hm-success); }
+.hm-badge--danger { background: var(--hm-danger-surface); color: var(--hm-danger); }
+.hm-switch { appearance: none; inline-size: 48px; block-size: 28px; border-radius: var(--hm-radius-pill); background: var(--hm-border-strong); position: relative; cursor: pointer; margin: 8px; }
+.hm-switch::after { content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--hm-surface-raised); transition: inset-inline-start var(--hm-motion-fast) var(--hm-easing); }
+.hm-switch:checked { background: var(--hm-interactive); }
+.hm-switch:checked::after { inset-inline-start: 23px; }
+
+/* Progress, stepper, hint */
+.hm-progress { block-size: 8px; border-radius: var(--hm-radius-pill); background: var(--hm-surface-sunken); overflow: hidden; }
+.hm-progress > span { display: block; block-size: 100%; inline-size: var(--hm-value, 0%); background: var(--hm-interactive); transition: inline-size var(--hm-motion-base) var(--hm-easing); }
+.hm-stepper { display: flex; gap: var(--hm-space-2); list-style: none; padding: 0; margin: 0; counter-reset: hm-step; }
+.hm-stepper > li { counter-increment: hm-step; display: flex; align-items: center; gap: var(--hm-space-2); color: var(--hm-text-muted); }
+.hm-stepper > li::before { content: counter(hm-step); display: inline-grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 50%; border: 1.5px solid currentColor; font-variant-numeric: tabular-nums; }
+:lang(ar) > .hm-stepper > li::before, .hm-stepper:lang(ar) > li::before { content: counter(hm-step, arabic-indic); }
+.hm-stepper > [aria-current="step"] { color: var(--hm-text); font-weight: var(--hm-weight-medium); }
+.hm-hint { border-inline-start: 3px solid var(--hm-accent); padding-inline-start: var(--hm-space-3); color: var(--hm-text-muted); font-size: var(--hm-size-sm); }
+
+/* Math keypad (big, predictable, LTR keys) */
+.hm-keypad { display: grid; grid-template-columns: repeat(4, minmax(var(--hm-touch-target), 1fr)); gap: var(--hm-space-2); direction: ltr; }
+.hm-keypad > button { font: inherit; font-family: var(--hm-font-math); font-size: var(--hm-size-lg); min-block-size: 52px; border: 1px solid var(--hm-border); border-radius: var(--hm-radius-md); background: var(--hm-surface-raised); color: var(--hm-text); cursor: pointer; }
+.hm-keypad > .hm-keypad__op { background: var(--hm-surface-sunken); }
+
+/* Admin: stat, filter bar, empty state */
+.hm-stat { display: grid; gap: var(--hm-space-1); }
+.hm-stat__value { font-size: var(--hm-size-xl); font-weight: var(--hm-weight-bold); font-variant-numeric: tabular-nums; color: var(--hm-text); }
+.hm-stat__label { font-size: var(--hm-size-sm); color: var(--hm-text-muted); }
+.hm-filterbar { display: flex; flex-wrap: wrap; gap: var(--hm-gap); align-items: end; padding-block: var(--hm-space-3); }
+.hm-empty { display: grid; justify-items: center; gap: var(--hm-space-3); padding: var(--hm-space-7) var(--hm-space-4); text-align: center; color: var(--hm-text-muted); }
+
+/* Games: score ribbon */
+.hm-score { display: inline-flex; align-items: center; gap: var(--hm-space-2); padding: var(--hm-space-1) var(--hm-space-3); border-radius: var(--hm-radius-pill); background: var(--hm-surface-inverse); color: var(--hm-text-inverse); font-weight: var(--hm-weight-bold); font-variant-numeric: tabular-nums; }
+
+/* Notes: note card with save state */
+.hm-note { display: grid; gap: var(--hm-space-2); padding-block: var(--hm-space-3); border-block-end: 1px solid var(--hm-border); }
+.hm-note__title { font-weight: var(--hm-weight-medium); color: var(--hm-text); }
+.hm-note__meta { font-size: var(--hm-size-xs); color: var(--hm-text-muted); }
+.hm-note mark, .hm-root mark { background: color-mix(in srgb, var(--hm-accent) 45%, transparent); color: inherit; padding-inline: 2px; }
+
+/* Dialog and toast */
+.hm-dialog { border: 1px solid var(--hm-border); border-radius: var(--hm-radius-md); padding: var(--hm-space-5); background: var(--hm-surface-raised); color: var(--hm-text); max-inline-size: min(36rem, calc(100vw - 2 * var(--hm-space-4))); box-shadow: var(--hm-elevation-overlay); }
+.hm-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.hm-toast { position: fixed; inset-inline: var(--hm-space-4); inset-block-end: max(var(--hm-space-4), env(safe-area-inset-bottom)); margin-inline: auto; max-inline-size: 28rem; padding: var(--hm-space-3) var(--hm-space-4); border-radius: var(--hm-radius-md); background: var(--hm-surface-inverse); color: var(--hm-text-inverse); box-shadow: var(--hm-elevation-overlay); }
+
+@media (pointer: coarse) {
+  .hm-icon-button, .hm-segmented > button, .hm-tabs > [role="tab"] { min-block-size: 44px; min-inline-size: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-root *, .hm-root *::before, .hm-root *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+@media print {
+  .hm-root { background: #fff; color: #000; }
+  .hm-button { display: none; }
+  .hm-exercise { break-inside: avoid; }
+}

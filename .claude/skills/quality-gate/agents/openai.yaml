@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Quality Gate"
+  short_description: "Runs the project's real lint, typecheck, unit, end-to-end and build commands and reports exact results before delivery"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

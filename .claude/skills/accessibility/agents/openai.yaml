@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Accessibility"
+  short_description: "Audits and fixes accessibility: semantics, labels, keyboard, focus, contrast, screen readers, zoom"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

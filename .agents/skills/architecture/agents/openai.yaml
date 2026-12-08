@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Architecture"
+  short_description: "Inspects an existing codebase before changes, preserves working features, and keeps modules coherent"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hameed Math: Release Engine"
+  short_description: "Prepares verified releases: clean tree, version and changelog, build, quality report, deployment config, and an honest r"
+  brand_color: "#101D32"
+policy:
+  allow_implicit_invocation: true
