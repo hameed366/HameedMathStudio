@@ -2,12 +2,19 @@
 """Static RTL / bilingual audit for HTML and CSS files (stdlib only).
 
 Usage:
-  python3 check_rtl.py PATH [PATH ...] [--json] [--strict]
+  python3 check_rtl.py PATH [PATH ...] [--json] [--strict] [--notation auto|kuwait|latin|bilingual]
+
+Numeric inputs follow the project's math notation (.hameed/project.json "math_notation", or --notation):
+  kuwait = RTL, sign on the right (٣−), dir="ltr" is the defect;  latin = dir="ltr" required;
+  bilingual = no fixed dir (inherits the page direction, which follows the language). Not declared = Latin rule + hint.
 
 PATH may be a file or a directory (scans .html .htm .css .vue .jsx .tsx .svelte).
 Exit code: 0 = no errors, 1 = errors found (warnings only fail with --strict), 2 = bad usage.
 """
 import argparse, json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hm_notation  # noqa: E402  (copied next to this script by tools/build.py)
 from html.parser import HTMLParser
 
 ARABIC = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
@@ -37,9 +44,9 @@ def add(out, sev, path, line, rule, msg):
 
 
 class Walker(HTMLParser):
-    def __init__(self, path, out):
+    def __init__(self, path, out, notation="unknown"):
         super().__init__(convert_charrefs=True)
-        self.path, self.out = path, out
+        self.path, self.out, self.notation = path, out, notation
         self.stack = []  # (tag, dir, is_math, lang)
         self.html_seen = False
         self.has_arabic = False
@@ -68,8 +75,13 @@ class Walker(HTMLParser):
             parent_dir = self.cur(1)
             if parent_dir == "rtl" and d != "ltr" and tag != "math" and "hm-math" not in cls:
                 add(self.out, "error", self.path, line, "math-isolation", f"<{tag} class=\"{cls}\"> inside RTL without dir=\"ltr\"; math must be an isolated LTR run.")
-        if tag in ("input",) and (a.get("type") in ("number", "tel") or a.get("inputmode") in ("decimal", "numeric")) and d != "ltr":
-            add(self.out, "warning", self.path, line, "numeric-input-dir", "numeric input without dir=\"ltr\"; minus signs and decimals may display reversed.")
+        if tag in ("input",) and (a.get("type") in ("number", "tel") or a.get("inputmode") in ("decimal", "numeric")):
+            lang = (a.get("lang") or self.cur(3) or "").lower()
+            if not hm_notation.numeric_input_ok(a, self.notation, lang or None):
+                msg = hm_notation.rule_for(self.notation if self.notation != "bilingual" or not lang else ("kuwait" if lang.startswith("ar") else "latin"))[1]
+                if self.notation == "unknown":
+                    msg += '. Kuwaiti Arabic project? declare .hameed/project.json {"math_notation": "kuwait"} (RTL inputs are then correct)'
+                add(self.out, "warning", self.path, line, "numeric-input-dir", msg + ".")
         void = tag in ("meta", "link", "img", "br", "hr", "input", "source", "col", "area", "base", "wbr", "track", "embed", "param")
         if not void:
             self.stack.append((tag, d, is_math, a.get("lang")))
@@ -112,7 +124,7 @@ def audit_css(path, text, out):
                 add(out, "warning", path, n, "physical-css", f"Physical property '{stripped.strip()[:60]}': {hint}.")
 
 
-def audit_file(path, out):
+def audit_file(path, out, notation="unknown"):
     with open(path, encoding="utf-8", errors="replace") as f:
         text = f.read()
     if path.endswith(".css"):
@@ -132,7 +144,7 @@ def audit_file(path, out):
         for f_ in sub:
             f_["line"] = ln
         out.extend(sub)
-    w = Walker(path, out)
+    w = Walker(path, out, notation)
     w.feed(text)
     if path.endswith((".html", ".htm")) and not w.html_seen:
         add(out, "info", path, 1, "fragment", "No <html> element (fragment/component); page-level lang/dir not checked.")
@@ -160,11 +172,13 @@ def main():
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--strict", action="store_true", help="warnings also fail")
+    ap.add_argument("--notation", choices=["auto", "kuwait", "latin", "bilingual"], default="auto",
+                    help="math notation for numeric inputs (default: .hameed/project.json, else the Latin rule)")
     args = ap.parse_args()
     out = []
     files = list(iter_paths(args.paths))
     for p in files:
-        audit_file(p, out)
+        audit_file(p, out, hm_notation.project_notation(p, args.notation)[0])
     errors = sum(1 for f in out if f["severity"] == "error")
     warnings = sum(1 for f in out if f["severity"] == "warning")
     if args.json:

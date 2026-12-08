@@ -21,12 +21,17 @@ Usage:
   eng_memory.py review                       # list pending proposals
   eng_memory.py approve ID --by NAME [--note N]
   eng_memory.py reject ID --by NAME --reason R
-  eng_memory.py check [PATH] [--exclude REL]  # approved fingerprints found in code -> exit 1 (skips fixtures/)
+  eng_memory.py check [PATH] [--exclude REL] [--notation auto|kuwait|latin|bilingual]
+                                             # approved fingerprints found in code -> exit 1 (skips fixtures/);
+                                             # numeric-input lesson follows the project's math notation
   eng_memory.py validate                     # schema, unique ids, regexes, tests on bug entries
   eng_memory.py export-md [--out FILE]
 Global: --memory DIR (default: $HM_MEMORY, else the engine's memory/ or the copy bundled in the skill)
 """
 import argparse, datetime, json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hm_notation  # noqa: E402  (copied next to this script by tools/build.py)
 
 KINDS = ["code-bug", "design-bug", "decision", "kuwait-math", "bilingual", "device", "preference", "regression-test"]
 KIND_AR = {"code-bug": "أخطاء برمجية", "design-bug": "أخطاء تصميم", "decision": "قرارات هندسية وتصميمية",
@@ -119,8 +124,19 @@ def validate(rows, where):
     return errs
 
 
-def cmd_check(rows, root, exclude=()):
-    pats = [(e, re.compile(e["fingerprint"])) for e in rows if e.get("fingerprint")]
+def entry_pattern(e, notation):
+    """Fingerprint for this project. Notation-aware lessons (numeric inputs) use the Kuwaiti/Latin/bilingual rule."""
+    if e.get("notation_rule") == "numeric-input" or hm_notation.is_legacy_numeric(e.get("fingerprint")):
+        rx, why = hm_notation.rule_for(notation)
+        return re.compile(rx), why
+    return (re.compile(e["fingerprint"]), e["rule"]) if e.get("fingerprint") else (None, None)
+
+
+def cmd_check(rows, root, exclude=(), notation=None):
+    notation, src = hm_notation.project_notation(root, notation)
+    print(f"math notation: {notation} ({src})")
+    pats = [(e,) + entry_pattern(e, notation) for e in rows if e.get("fingerprint") or e.get("notation_rule")]
+    pats = [p for p in pats if p[1] is not None]
     hits = 0
     for dp, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS and os.path.relpath(os.path.join(dp, d), root) not in exclude]
@@ -132,11 +148,11 @@ def cmd_check(rows, root, exclude=()):
                 text = open(p, encoding="utf-8", errors="ignore").read()
             except OSError:
                 continue
-            for e, rx in pats:
+            for e, rx, why in pats:
                 m = rx.search(text)
                 if m:
                     line = text.count("\n", 0, m.start()) + 1
-                    print(f"KNOWN BUG {e['id']} ({e['title']}): {os.path.relpath(p, root)}:{line}\n  rule: {e['rule']}")
+                    print(f"KNOWN BUG {e['id']} ({e['title']}): {os.path.relpath(p, root)}:{line}\n  rule: {why}")
                     hits += 1
     print(f"{hits} known-bug match(es) from {len(pats)} approved fingerprint(s)")
     return 1 if hits else 0
@@ -179,7 +195,7 @@ def main():
     sub.add_parser("review")
     apv = sub.add_parser("approve"); apv.add_argument("id"); apv.add_argument("--by", required=True); apv.add_argument("--note")
     rj = sub.add_parser("reject"); rj.add_argument("id"); rj.add_argument("--by", required=True); rj.add_argument("--reason", required=True)
-    ck = sub.add_parser("check"); ck.add_argument("path", nargs="?", default="."); ck.add_argument("--exclude", action="append", default=[], help="relative path to skip (repeatable)")
+    ck = sub.add_parser("check"); ck.add_argument("path", nargs="?", default="."); ck.add_argument("--exclude", action="append", default=[], help="relative path to skip (repeatable)"); ck.add_argument("--notation", choices=["auto", "kuwait", "latin", "bilingual"], default="auto")
     sub.add_parser("validate")
     ex = sub.add_parser("export-md"); ex.add_argument("--out")
     a = ap.parse_args()
@@ -251,7 +267,7 @@ def main():
         print(f"approved {a.id} -> {e['id']}: {e['title']} (by {a.by})")
         return 0
     if a.cmd == "check":
-        return cmd_check(entries, a.path, tuple(os.path.normpath(x) for x in a.exclude))
+        return cmd_check(entries, a.path, tuple(os.path.normpath(x) for x in a.exclude), a.notation)
     if a.cmd == "validate":
         errs = validate(entries, "entries") + validate(props, "proposals")
         print("\n".join(errs) if errs else f"OK: {len(entries)} approved, {len(props)} proposal(s), {mem_dir(a)}")

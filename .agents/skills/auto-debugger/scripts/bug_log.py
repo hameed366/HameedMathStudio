@@ -9,17 +9,21 @@ Usage:
   bug_log.py add --title T --symptom S --root-cause R --fix F [--fingerprint REGEX] [--files a,b] [--test T] [--tags rtl,math]
   bug_log.py list [--tag rtl]
   bug_log.py search WORDS
-  bug_log.py check [PATH]              # exit 1 if any fingerprint matches
+  bug_log.py check [PATH] [--notation auto|kuwait|latin|bilingual]   # exit 1 if any fingerprint matches;
+                                       # the numeric-input lesson follows .hameed/project.json math_notation
   bug_log.py export-md [--out BUGLOG.md]
   bug_log.py seed                      # add the engine's known cross-project pitfalls
 Global: --log PATH
 """
 import argparse, datetime, json, os, re, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hm_notation  # noqa: E402
+
 SEED = [
     dict(title="Math reversed inside Arabic text", symptom="'3 - 5 = -2' shows as '2- = 5 - 3' in RTL", root_cause="Equation placed in RTL run without isolation; someone 'fixed' it by reversing the string", fix="Wrap in <span class=\"hm-math\" dir=\"ltr\"> or MathML; delete reversal code", fingerprint=r"split\(\s*['\"]{2}\s*\)\s*\.reverse\(\)\.join", tags=["rtl", "math"], test="check_math.py + Playwright bidi test"),
     dict(title="Gold used for small text", symptom="Labels unreadable on ivory/white", root_cause="Accent colour gold #C6A15B used as text (2.2:1 on ivory)", fix="Use --hm-text-accent (gold-600 #8A6A2B) for text; keep gold-500 for fills/rules", fingerprint=r"color\s*:\s*(#C6A15B|var\(--hm-accent\))", tags=["brand", "a11y"], test="contrast.py tokens"),
-    dict(title="Negative numbers lose their minus in RTL inputs", symptom="'-4' typed in an answer box displays as '4-'", root_cause="numeric <input> inherits dir=rtl", fix="Latin/English UI only: dir=\"ltr\" + text-align:end on numeric inputs. In Kuwaiti Arabic UI the sign on the right (٤−) is the curriculum convention: keep dir=rtl there", fingerprint=r"<input(?![^>]*dir=\"ltr\")[^>]*inputmode=\"(decimal|numeric)\"", tags=["rtl", "forms"], test="check_rtl.py"),
+    dict(title="Negative numbers lose their minus in RTL inputs", symptom="'-4' typed in a Latin-math answer box displays as '4-'", root_cause="numeric <input> inherits dir=rtl in a page whose math is Latin", fix="Follow .hameed/project.json math_notation: latin -> dir=\"ltr\" + text-align:end; kuwait -> keep RTL, sign on the right (٤−), never force dir=\"ltr\"; bilingual -> no fixed dir (inherit the page direction)", fingerprint=None, notation_rule="numeric-input", tags=["rtl", "forms", "kuwait"], test="check_rtl.py --notation, eng_memory.py check"),
     dict(title="Service worker serves stale app after release", symptom="Users keep the old version after deploy", root_cause="Cache name never versioned, no skipWaiting/update prompt", fix="Version the cache name per release and prompt to reload on 'controllerchange'", fingerprint=r"caches\.open\(\s*['\"][a-z-]+['\"]\s*\)", tags=["pwa"], test="pwa offline/update test"),
     dict(title="Content hidden under the iPhone notch/home bar", symptom="Bottom toolbar overlaps the home indicator", root_cause="Missing viewport-fit=cover and env(safe-area-inset-*) padding", fix="Add viewport-fit=cover and .hm-safe padding", fingerprint=r"name=\"viewport\"(?![^>]*viewport-fit)", tags=["ios", "responsive"], test="devices.spec iPhone project"),
     dict(title="Arabic diacritics break text matching", symptom="Test or search cannot find the button 'تحقّق' when looking for 'تحقق'", root_cause="Label contains shadda/harakat (U+064B-U+0652); exact string or regex match fails", fix="Strip harakat before comparing, or allow [\\u064B-\\u0652]* between letters in selectors", fingerprint=None, tags=["arabic", "tests"], test="hm-functional spec on demo page"),
@@ -54,8 +58,16 @@ def save_entry(p, e):
     return e
 
 
-def cmd_check(p, root):
-    entries = [e for e in load(p) if e.get("fingerprint")]
+def cmd_check(p, root, notation=None):
+    notation, src = hm_notation.project_notation(root, notation)
+    print(f"math notation: {notation} ({src})")
+    entries = []
+    for e in load(p):
+        if e.get("notation_rule") == "numeric-input" or hm_notation.is_legacy_numeric(e.get("fingerprint")):
+            rx, why = hm_notation.rule_for(notation)
+            entries.append(dict(e, fingerprint=rx, fix=why))
+        elif e.get("fingerprint"):
+            entries.append(e)
     found = 0
     for dirpath, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if d not in ("node_modules", ".git", "dist", "build", ".hameed", ".claude", ".agents", "skills")]
@@ -82,7 +94,7 @@ def main():
     ad.add_argument("--fingerprint"); ad.add_argument("--files", default=""); ad.add_argument("--test", default=""); ad.add_argument("--tags", default="")
     ls = sub.add_parser("list"); ls.add_argument("--tag")
     se = sub.add_parser("search"); se.add_argument("words", nargs="+")
-    ch = sub.add_parser("check"); ch.add_argument("path", nargs="?", default=".")
+    ch = sub.add_parser("check"); ch.add_argument("path", nargs="?", default="."); ch.add_argument("--notation", choices=["auto", "kuwait", "latin", "bilingual"], default="auto")
     ex = sub.add_parser("export-md"); ex.add_argument("--out", default="BUGLOG.md")
     sub.add_parser("seed")
     a = ap.parse_args()
@@ -113,7 +125,7 @@ def main():
                 continue
             print(f"{e['id']} [{','.join(e.get('tags', []))}] {e['title']}\n   cause: {e['root_cause']}\n   fix:   {e['fix']}")
     elif a.cmd == "check":
-        sys.exit(cmd_check(p, a.path))
+        sys.exit(cmd_check(p, a.path, a.notation))
     elif a.cmd == "export-md":
         lines = ["# Bug log", "", "| ID | Date | Title | Root cause | Fix | Regression test |", "|---|---|---|---|---|---|"]
         for e in load(p):

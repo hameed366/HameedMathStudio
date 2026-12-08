@@ -16,8 +16,8 @@
 ### EM-003 — Negative numbers lose their minus in RTL inputs
 - **المشكلة:** '-4' typed in an answer box displays as '4-'
 - **السبب:** numeric <input> inherits dir=rtl
-- **القاعدة / الإصلاح:** Latin/English UI only: dir="ltr" + text-align:end on numeric inputs. In Kuwaiti Arabic UI the sign on the right (٤−) is the curriculum convention: keep dir=rtl there
-- **الاختبار:** check_rtl.py
+- **القاعدة / الإصلاح:** Follow the project math notation (.hameed/project.json math_notation). latin: numeric inputs need dir="ltr". kuwait: keep them RTL so the sign sits on the right (٣−); never force dir="ltr". bilingual: no fixed dir, inputs inherit the page direction that follows the language.
+- **الاختبار:** run_tests.py notation suite (Kuwaiti, Latin, bilingual) + check_rtl.py --notation
 - **المصدر:** engine bug-log seed
 - **بصمة الكود:** `<input(?![^>]*dir=\"ltr\")[^>]*inputmode=\"(decimal|numeric)\"`
 - اعتمده: engine seed v2.3 (fixed bugs that have tests) (2026-12-08)

@@ -17,7 +17,13 @@ metadata:
    Generic LTR form: `<math>` or `<span class="hm-math" dir="ltr">` (CSS in `assets/components.css`). Never reverse strings, never insert RLM/RLO hacks.
 4. One digit system per document: Western `0-9` or Arabic-Indic `٠-٩` (U+0660-0669). Never Persian `۰-۹` in Arabic content. Decide in the project brief.
 5. Arabic punctuation in Arabic prose: `،` `؛` `؟`. Latin punctuation inside English/maths.
-6. Numeric inputs: `dir="ltr" inputmode="decimal"`, value aligned to end, accept both digit systems when parsing.
+6. Numeric inputs follow the project's math notation, declared in `.hameed/project.json` as `{"math_notation": "kuwait" | "latin" | "bilingual"}`:
+   - **kuwait**: keep inputs RTL, so the sign sits on the right (٣−). Never force `dir="ltr"`.
+   - **latin**: `dir="ltr" inputmode="decimal"`, value aligned to end.
+   - **bilingual**: no fixed `dir`; the input inherits the page direction, which follows the UI language.
+   - An input that can never hold a negative number (count, marks, length) may add `data-hm-unsigned`: without a sign the direction does not change the reading, so the checks skip it.
+
+   `check_rtl.py`, `eng_memory.py check` and `bug_log.py check` read the same file (or take `--notation`). Whatever the notation, accept both digit systems when parsing.
 7. Icons with direction (arrows, back, progress) mirror in RTL; clocks, media play, and graphs' axes do not.
 8. Line-height ≥ 1.7 for Arabic body text; don't letter-space Arabic; don't use italic for Arabic emphasis (use weight or colour).
 

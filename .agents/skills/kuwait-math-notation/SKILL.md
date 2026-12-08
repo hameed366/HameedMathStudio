@@ -12,6 +12,8 @@ metadata:
 
 Use this skill whenever math is written for Kuwaiti students (worksheets, tests, apps, the Hameed Math Studio). It **overrides** the generic math-typography rule "every equation is an LTR run": in Kuwaiti Arabic context an equation is a **right-to-left mathematical structure**. The non-negotiables from math-typography still hold: structured rendering only, never string reversal, never RLM/RLO hacks, one convention per document.
 
+
+**Declare the notation** in the project: `.hameed/project.json` → `{"math_notation": "kuwait"}`, or `"bilingual"` for Arabic + English apps. The RTL and memory checks then treat RTL numeric inputs (sign on the right) as correct, and flag a forced `dir="ltr"` instead. Inputs that can never be negative (counts, marks, lengths) may add `data-hm-unsigned`.
 ## Core rules (Arabic context)
 | Topic | Rule | Example (as printed) |
 |---|---|---|
