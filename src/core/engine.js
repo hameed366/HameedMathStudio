@@ -8,7 +8,7 @@ export function setFonts(ui,arabic,latin){if(ui)FONT=ui;if(arabic)FONT_SERIF=ara
 // visual-editing state shared with the typesetter: cursor, selection marks, empty boxes, digit style
 export const MED={ph:null,on:false,show:true,pos:null,selA:null,selB:null,color:'#1d3fa8',dig:'h',
   // Arabic symbol shapes differ between books; each can be mirrored or kept as is (Settings → Arabic symbol shapes)
-  form:{rel:true,arr:false,int:true,root:true},_arr:0};
+  form:{rel:true,arr:false,int:true,root:true,trig:true},_arr:0};
 function MCARET(X,Y,fs,x){MED.pos={x:X,y:Y,fs};if(MED.on&&MED.show){x.save();x.fillStyle=MED.color;x.fillRect(X-Math.max(.8,fs*.025),Y-fs*.8,Math.max(1.6,fs*.05),fs*1.04);x.restore();}}
 /* ---------- math typesetting: a LaTeX subset drawn on canvas, Arabic right-to-left aware ---------- */
 const MCMD={times:'×',div:'÷',pm:'±',mp:'∓',cdot:'·',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',approx:'≈',equiv:'≡',pi:'π',infty:'∞',degree:'°',circ:'°',angle:'∠',
@@ -118,7 +118,8 @@ function mParse1(src){
       gap=false;}
     if(pend)c.push({t:'caret'});
     // a sign at the start, or after another operator, is a unary sign and sits close to its number
-    let prev=null;for(const k of c){if(k.t==='caret'||k.t==='mark')continue;if(k.t==='op'&&'−+±∓'.includes(k.v)&&(!prev||prev.t==='op'||(prev.t==='sym'&&'([{'.includes(prev.v))))k.u=1;prev=k;}
+    let prev=null;for(const k of c){if(k.t==='caret'||k.t==='mark')continue;if(k.t==='sym'&&k.v==="'")k.v='′';   // f'(x): the apostrophe is a prime, as in LaTeX
+    if(k.t==='op'&&'−+±∓'.includes(k.v)&&(!prev||prev.t==='op'||(prev.t==='sym'&&'([{,،;:'.includes(prev.v))))k.u=1;prev=k;}
     return {t:'row',c};}
   return row(undefined);
 }
@@ -172,7 +173,7 @@ function mLayout(n,fs,x,rtl){
           if(sup)sup.draw(rtl?sx+sw-sup.w:sx,Y-b.a*.75);if(sub)sub.draw(rtl?sx+sw-sub.w:sx,Y+b.d*.8);}};}
       const up=Math.max(fs*.42,b.a-ss*.4),dn=fs*.24,sw=Math.max(sup?sup.w:0,sub?sub.w:0),g=fs*.04;
       return {w:b.w+sw+g,a:Math.max(b.a,sup?up+sup.a:0),d:Math.max(b.d,sub?dn+sub.d:0),draw(X,Y){
-        const L=rtl&&!ltr,bx=L?X+sw+g:X,sx=L?X:X+b.w+g;b.draw(bx,Y);   // Arabic: the exponent sits to the left of its base (an English word such as sin keeps it on the right)
+        const L=rtl&&!ltr,kx=n.b&&n.b.t==='txt'?fs*.12:0,bx=L?X+sw+g:X,sx=L?X+kx:X+b.w+g-kx;b.draw(bx,Y);   // Arabic: the exponent sits to the left of its base (an English word such as sin keeps it on the right)
         if(sup)sup.draw(L?sx+sw-sup.w:sx,Y-up);if(sub)sub.draw(L?sx+sw-sub.w:sx,Y+dn);}};}
     case 'acc':{const c=mLayout(n.c,fs,x,rtl),k=n.k,under=k==='underline',h=fs*.22,lw=Math.max(1,fs*.055);
       return {w:c.w,a:under?c.a:c.a+h,d:under?c.d+h*.6:c.d,draw(X,Y){c.draw(X,Y);x.save();x.strokeStyle=x.fillStyle;x.lineWidth=lw;x.lineCap='round';x.lineJoin='round';
@@ -236,10 +237,19 @@ function mLayout(n,fs,x,rtl){
 }
 function mathLayout(tex,fs,ctx,rtl){return mLayout(mParse(tex),fs,ctx,rtl);}
 const VMAP={x:'س',y:'ص',z:'ع',n:'ن',m:'م',k:'ك',l:'ل',a:'أ',b:'ب',c:'ج'};
+// function names: Kuwaiti Arabic books write جا جتا ظا … and لو; English context keeps sin cos tan … log (setting «form.trig»)
+const FN_AR={sin:'جا',cos:'جتا',tan:'ظا',cot:'ظتا',sec:'قا',csc:'قتا',log:'لو'},FN_LAT=Object.fromEntries(Object.entries(FN_AR).map(([a,b])=>[b,a]));
+/* Switching the math context (Arabic ↔ Latin) changes letters, digits, the differential and function names, never the structure.
+   The text is read token by token so that LaTeX itself is not touched: command names, environment names (\begin{cases}),
+   the row break \\, and words in \text{…} stay as they are (bug B-55: matrix and cases environments lost their names) */
 function convertDir(tex,toRtl){const inv=Object.fromEntries(Object.entries(VMAP).map(([a,b])=>[b,a]));
-  // the differential d (dx, dy, d/dx, d²y) becomes د and back, so ∫ … dx turns into ∫ … دس
-  let t0=String(tex||'');t0=toRtl?t0.replace(/(^|[^a-zA-Z\\])d(?=[xyztnmk]|\^|\})/g,'$1د').replace(/(^|[^a-zA-Z\\])f(?=\(|\\left\(|\\prime)/g,'$1د'):t0.replace(/د(?=[سصعنمكت]|\^|\})/g,'d').replace(/د(?=\(|\\left\(|\\prime)/g,'f');   // f(x) ↔ د(س)
-  return t0.replace(/\\[a-zA-Z]+|[0-9٠-٩]|[a-zA-Z]|[\u0600-\u06FF]/g,t=>{if(t[0]==='\\')return t;
+  // the differential d (dx, dy, d/dx, d²y) becomes د and back, so ∫ … dx turns into ∫ … دس; f(x) and f′(x) ↔ د(س) and د′(س)
+  let t0=String(tex||'');t0=toRtl?t0.replace(/(^|[^a-zA-Z\\])d(?=[xyztnmk]|\^|\})/g,'$1د').replace(/(^|[^a-zA-Z\\])f(?=\(|\\left\(|\\prime|'|′)/g,'$1د'):t0.replace(/د(?=[سصعنمكت]|\^|\})/g,'d').replace(/د(?=\(|\\left\(|\\prime|'|′)/g,'f');
+  return t0.replace(/\\\\|\\(?:begin|end)\{[^}]*\}|\\(?:text|mathrm|textrm|operatorname|mbox)\{[^}]*\}|\\[a-zA-Z]+|\\.|[0-9٠-٩]|[a-zA-Z]|[\u0600-\u06FF]/g,t=>{
+    if(t[0]==='\\'){const fn=t.slice(1);
+      if(toRtl&&MED.form.trig&&FN_AR[fn])return `\\text{${FN_AR[fn]}}`;
+      const m=t.match(/^\\text\{(.*)\}$/);if(!toRtl&&m&&FN_LAT[m[1]])return '\\'+FN_LAT[m[1]];
+      return t;}
     if(toRtl)return /[0-9]/.test(t)?AR[t]:VMAP[t]||t;
     return /[٠-٩]/.test(t)?String(AR.indexOf(t)):inv[t]||t;});}
 // each entry: [what the button shows, LaTeX for an equation, plain characters for text]  — «|» marks where the cursor lands

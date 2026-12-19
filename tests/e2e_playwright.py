@@ -274,7 +274,7 @@ async def main():
         # built-in fonts work offline; Arabic symbol shapes setting
         ok('built-in fonts available offline',await pg.evaluate("Promise.all(['Amiri','IBM Plex Sans Arabic','Readex Pro','Arapey'].map(f=>document.fonts.load('20px \\''+f+'\\'','ا'))).then(r=>r.every(x=>x.length>0))"))
         await pg.evaluate("window.__hms.setView('eq')");await pg.evaluate("window.__hms.run('settings')");await pg.wait_for_timeout(400)
-        ok('symbol shape settings with previews',await pg.locator('[data-form]').count()==4 and await pg.locator('[data-fprev]').count()==4)
+        ok('symbol shape settings with previews',await pg.locator('[data-form]').count()==5 and await pg.locator('[data-fprev]').count()==5)  # rel, arr, int, root, trig (function names, B-55)
         await pg.click('[data-form=root] [data-v="0"]');ok('shape choice saved',await pg.evaluate("JSON.parse(localStorage.getItem('hms-opt')).forms.root===false"));await pg.click('[data-form=root] [data-v="1"]')
         await pg.keyboard.press('Escape');await pg.evaluate("document.querySelector('#ov')&&document.querySelector('#ov').click()")
         # library, projects
