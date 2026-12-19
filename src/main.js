@@ -167,7 +167,7 @@ function fitHeader(){const T=$('.titlebar'),Q=$('#qat');if(!T||!Q)return;const M
   for(let i=bs.length-1;i>=0&&T.scrollWidth>T.clientWidth+1;i--)M.prepend(bs[i]);// 2) trailing quick-access buttons go to «المزيد»
   const names=[...M.querySelectorAll('[data-qi]')].map(b=>t(b.dataset.c));if(!names.length){mb.remove();return;}
   mb.replaceWith(moreBtn('hmQatMore',M,'qbtn',names));}
-addEventListener('resize',()=>{fitSoon(fitHeader);const P=$('#rpanel');if(P&&P.clientWidth!==P._w)fitSoon(fitRibbon);});
+addEventListener('resize',()=>{applyRibFold();fitSoon(fitHeader);const P=$('#rpanel');if(P&&P.clientWidth!==P._w)fitSoon(fitRibbon);});
 document.fonts&&document.fonts.ready.then(()=>{fitSoon(fitHeader);fitSoon(fitRibbon);});
 // the ribbon can be hidden (lab views) and shown again at a new width
 new ResizeObserver(()=>{const P=$('#rpanel');if(P&&P.clientWidth!==P._w)fitSoon(fitRibbon);}).observe(document.getElementById('rpanel'));
@@ -187,8 +187,13 @@ function openGallery(anchor,title,items,extra){const r=anchor.getBoundingClientR
   g.style.left=x+'px';g.style.top=y+'px';}
 const rb=(id,label,thumbTex,attrs='')=>`<button class="rbtn" ${attrs} data-tt-text="${esc(label)}" title="${esc(label)}">${thumbTex!=null?`<canvas data-th="${esc(thumbTex)}"></canvas>`:''}<span>${esc(label)}</span>${attrs.includes('data-gal')||attrs.includes('data-sym')||attrs.includes('data-laws')?`<span class="dd">${ic('chev',12)}</span>`:''}</button>`;
 const cb=(id,big=true)=>`<button class="rbtn${big?'':' sm'}" data-c="${id}" title="${esc(t(id))}${CMD[id].sc?` (${CMD[id].sc})`:''}">${ic(CMD[id].ic,big?22:16)}<span>${esc(t(id))}</span></button>`;
-function renderRibbon(){$('#rtabs').innerHTML=RIBBON.map(r=>`<button data-r="${r.id}" class="${r.id===ui.rtab?'on':''}" role="tab">${lang==='ar'?r.ar:r.en}</button>`).join('');
-  $$('#rtabs [data-r]').forEach(b=>b.onclick=()=>{ui.rtab=b.dataset.r;saveUi();renderRibbon();});
+/* the ribbon can fold to its tabs so the equation gets the screen (B-57: on a phone held sideways the editing area was not visible at all).
+   ui.ribMin: true/false is the teacher's choice; unset = folded only on short screens (height ≤ 500 px). A tab tap always unfolds it. */
+const ribFolded=()=>ui.ribMin!=null?ui.ribMin:innerHeight<=500;
+function applyRibFold(){const f=ribFolded(),sh=$('.shell');if(sh)sh.classList.toggle('ribmin',f);const b=$('#ribTog');if(b){b.setAttribute('aria-expanded',String(!f));const l=t(f?'ribShow':'ribHide');b.title=l;b.setAttribute('aria-label',l);b.classList.toggle('flip',!f);}}
+function renderRibbon(){$('#rtabs').innerHTML=RIBBON.map(r=>`<button data-r="${r.id}" class="${r.id===ui.rtab?'on':''}" role="tab">${lang==='ar'?r.ar:r.en}</button>`).join('');$('#ribTog').innerHTML=ic('chev',18);   // the fold button sits beside the tab list, not in it (a tab list holds only tabs)
+  $$('#rtabs [data-r]').forEach(b=>b.onclick=()=>{ui.rtab=b.dataset.r;if(ribFolded())ui.ribMin=false;saveUi();renderRibbon();});
+  $('#ribTog').onclick=()=>{ui.ribMin=!ribFolded();saveUi();applyRibFold();fitSoon(fitRibbon);};applyRibFold();
   const R=RIBBON.find(r=>r.id===ui.rtab)||RIBBON[0];let h='';
   let gi=0;const grp=(label,body)=>`<div class="rgroup" data-gi="${gi++}" role="group" aria-label="${esc(label)}"><div class="gbody">${body}</div><div class="glabel">${esc(label)}</div></div>`;
   if(R.id==='home'){
@@ -551,7 +556,9 @@ function shortcutsDialog(){const rows=()=>shortcuts.map((s,i)=>`<tr><td><input d
 function keysDialog(){const L=[['Ctrl+Enter','addWs'],['/','kFrac'],['^','kPow'],['_','kSub'],['(','kParen'],['*','kTimes'],['Tab','kTab'],['↑ ↓','kVert'],['Shift + ← →','kSel'],['Enter','kLine'],['Ctrl+Z / Ctrl+Y','undo'],['Ctrl+A','selectAll'],['Ctrl+C / Ctrl+V','kClip'],['Ctrl+S','saveProject'],['Ctrl+= / Ctrl+-','zoom'],['F11','fullscreen']];
   dialog(`<h3>${t('keysTitle')}</h3><table>${L.map(([k,v])=>`<tr><td><kbd style="font:13px ui-monospace,monospace">${k}</kbd></td><td>${t(v)}</td></tr>`).join('')}</table><div class="acts"><button class="btn" id="toSc">${t('scTitle')}</button><button class="btn ghost" data-close>${t('close')}</button></div>`,(D,close)=>{D.querySelector('#toSc').onclick=()=>{close();shortcutsDialog();};});}
 // the Arabic shapes that differ between textbooks: [setting, label, sample]
-const FORMS=[['rel','formRel','٣ < ٥ ، س \\ge ٢'],['arr','formArr','أ \\Rightarrow ب'],['int','formInt','\\int س \\,دس'],['root','formRoot','\\sqrt{٢} + \\sqrt[٣]{٨}']];
+// [setting, label, preview (or one per choice), labels of the two choices]
+const FORMS=[['rel','formRel','٣ < ٥ ، س \\ge ٢'],['arr','formArr','أ \\Rightarrow ب'],['int','formInt','\\int س \\,دس'],['root','formRoot','\\sqrt{٢} + \\sqrt[٣]{٨}'],
+  ['trig','formTrig',on=>on?'\\text{جا}^{٢}س + \\text{جتا}^{٢}س = ١':'\\sin^{٢}س + \\cos^{٢}س = ١',['formTrigAr','formTrigLat']]];
 // built-in fonts (open licence, work offline) plus the teacher's own fonts added on this device
 const USER_FONTS=()=>store.get('hms-userfonts',[]);
 const DOC_FONTS=()=>['IBM Plex Sans Arabic','Readex Pro','Amiri','Noto Naskh Arabic','Scheherazade New','Arial','Times New Roman'].concat(USER_FONTS());
@@ -566,8 +573,8 @@ function settingsDialog(){const fonts=['Amiri','IBM Plex Sans Arabic','Readex Pr
      <label class="fld">${t('numFont')}${fsel('numF',numFonts,ui.numFont||'IBM Plex Sans Arabic')}</label></div>
      <canvas id="fontPrev"></canvas>
      <div class="acts"><button class="btn sm" id="impF">${ic('upload',16)}${t('importFont')}</button>${USER_FONTS().length?`<span class="note">${t('myFonts')}: ${USER_FONTS().map(esc).join('، ')}</span>`:''}</div><p class="note">${t('fontNote')}</p></div>
-  <div class="pcard"><h3>${t('formsTitle')}</h3><p class="note">${t('formsNote')}</p><div class="forms">${FORMS.map(([k,lab,tex])=>`<div class="formrow"><span>${t(lab)}</span>
-     <div class="seg sm" data-form="${k}"><button data-v="1" class="${MED.form[k]?'on':''}">${t('formMir')}</button><button data-v="0" class="${MED.form[k]?'':'on'}">${t('formAsIs')}</button></div><canvas data-fprev="${k}"></canvas></div>`).join('')}</div></div>
+  <div class="pcard"><h3>${t('formsTitle')}</h3><p class="note">${t('formsNote')}</p><div class="forms">${FORMS.map(([k,lab,,labs])=>`<div class="formrow"><span>${t(lab)}</span>
+     <div class="seg sm" data-form="${k}"><button data-v="1" class="${MED.form[k]?'on':''}">${t(labs?labs[0]:'formMir')}</button><button data-v="0" class="${MED.form[k]?'':'on'}">${t(labs?labs[1]:'formAsIs')}</button></div><canvas data-fprev="${k}"></canvas></div>`).join('')}</div></div>
   <div class="pcard"><h3>${t('qat')}</h3><p class="note">${t('qatHint')}</p><div class="acts">${Object.keys(CMD).map(id=>`<label class="chk" style="min-height:30px;font-size:13px"><input type="checkbox" data-q="${id}" ${ui.qat.includes(id)?'checked':''}>${t(id)}</label>`).join('')}</div></div>
   <div class="acts"><button class="btn pri" data-close>${t('ok')}</button></div>`,(D)=>{
     D.querySelectorAll('#acc [data-c]').forEach(b=>b.onclick=()=>{ui.accent=b.dataset.c;saveUi();applyTheme();D.querySelectorAll('#acc [data-c]').forEach(x=>x.classList.toggle('on',x===b));});
@@ -576,7 +583,7 @@ function settingsDialog(){const fonts=['Amiri','IBM Plex Sans Arabic','Readex Pr
     const setF=(k,v)=>{ui[k]=v;saveUi();applyTheme();ed.draw();W.renderPages();renderRibbon();renderKb();document.fonts.ready.then(fp);};
     D.querySelector('#arF').onchange=e=>setF('arFont',e.target.value);D.querySelector('#latF').onchange=e=>setF('latFont',e.target.value);D.querySelector('#numF').onchange=e=>setF('numFont',e.target.value);document.fonts.ready.then(fp);
     D.querySelector('#impF').onclick=()=>$('#fileFont').click();
-    const fprev=()=>FORMS.forEach(([k,,tex])=>thumb(D.querySelector(`[data-fprev="${k}"]`),tex,true,{fs:20,maxW:150,minW:60,minH:34,dig:'h',bg:'#ffffff',pad:4}));fprev();
+    const fprev=()=>FORMS.forEach(([k,,tex])=>thumb(D.querySelector(`[data-fprev="${k}"]`),typeof tex==='function'?tex(MED.form[k]):tex,true,{fs:20,maxW:150,minW:60,minH:34,dig:'h',bg:'#ffffff',pad:4}));fprev();
     D.querySelectorAll('[data-form]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{MED.form[g.dataset.form]=b.dataset.v==='1';opt.forms={...MED.form};delete opt.forms._arr;store.set('hms-opt',opt);
       g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fprev();ed.draw();renderRibbon();renderKb();W.renderPages&&W.renderPages();}));
     D.querySelectorAll('[data-q]').forEach(x=>x.onchange=()=>{ui.qat=Object.keys(CMD).filter(id=>D.querySelector(`[data-q="${id}"]`).checked);saveUi();renderMenus();apply($('#qat'));});});}
@@ -677,4 +684,4 @@ loadUserFonts().then(()=>{ed.draw();renderKb();});
 if(!projectId)saveProjectNow();
 // offline support where the page is served on its own (GitHub Pages), not inside a sandboxed viewer
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(typeof __HMS_VERSION__!=='undefined'?__HMS_VERSION__:'dev')).catch(()=>{});}catch(e){}}
-window.__hms={ed,eq:()=>eq,W,D,GEO,PL,SO,SL,SX,run,setView,_audit:{GAL,KEYS,thumb,SYM_TABS}};
+window.__hms={ed,eq:()=>eq,W,D,GEO,PL,SO,SL,SX,run,setView,_audit:{GAL,KEYS,thumb,SYM_TABS,convertDir}};

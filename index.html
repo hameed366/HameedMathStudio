@@ -10,7 +10,8 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&family=Scheherazade+New:wght@400;700&display=swap">
+<!-- extra web fonts: optional, never block the first paint (the app has its own fonts and works offline) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&family=Scheherazade+New:wght@400;700&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
 <div id="app" class="shell">
@@ -26,7 +27,7 @@
     </div>
   </header>
   <section class="ribbon" id="ribbon">
-    <div class="rtabs" id="rtabs" role="tablist"></div>
+    <div class="rtabs" id="rtabs" role="tablist"></div><button class="ribtog" id="ribTog" aria-controls="rpanel"></button>
     <div class="rpanel" id="rpanel"></div>
   </section>
   <div class="workspace" id="workspace">
